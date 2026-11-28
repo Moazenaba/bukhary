@@ -12,7 +12,7 @@ export const DECISION_LABEL: Record<CeremonyDecision, string> = {
   no: 'لن يكون هناك حفل',
   undecided: 'لم يتم التحديد بعد',
 };
-const ROLE_LABEL = { admin: 'الأدمن', head: 'رئيس اللجنة', holder: 'الرئيس المؤقت' } as const;
+const ROLE_LABEL = { admin: 'الأدمن', head: 'شيخ اللجنة', holder: 'الرئيس المؤقت' } as const;
 
 const dateText = (g: Pick<HeadGrant, 'startsOn' | 'endsOn'>) => `من ${g.startsOn} حتى ${g.endsOn}`;
 
@@ -73,7 +73,7 @@ export const HeadGrantsAdminPanel: React.FC<{ committees: Committee[] }> = ({ co
     <section className="rounded-2xl border border-line bg-white p-4 space-y-4" aria-label="شيخ اللجنة">
       <header>
         <h3 className="font-bold text-ink">شيخ اللجنة</h3>
-        <p className="text-xs text-muted">يأخذ الشيخ صلاحيات رئيس اللجنة على اللجان المختارة لفترة محددة، وتنتهي بقرار الحفل.</p>
+        <p className="text-xs text-muted">يأخذ الشيخ صلاحيات شيخ اللجنة على اللجان المختارة لفترة محددة، وتنتهي بقرار الحفل.</p>
       </header>
 
       <div className="grid gap-3 md:grid-cols-2">

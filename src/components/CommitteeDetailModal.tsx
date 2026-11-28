@@ -618,7 +618,7 @@ const CommitteeDetailForm: React.FC<CommitteeDetailModalProps & { committee: Com
             </div>
 
             <div>
-              <span className="text-muted block font-semibold mb-0.5">رئيس اللجنة (للتواصل في المكان):</span>
+              <span className="text-muted block font-semibold mb-0.5">شيخ اللجنة (للتواصل في المكان):</span>
               {headOf(committee) ? (
                 <>
                   <span className="font-bold text-ink">{headOf(committee)!.name}</span>
@@ -635,7 +635,7 @@ const CommitteeDetailForm: React.FC<CommitteeDetailModalProps & { committee: Com
                   )}
                 </>
               ) : (
-                <span className="text-gray-400">لسه ما اتسندش رئيس لجنة</span>
+                <span className="text-gray-400">لسه ما اتسندش شيخ لجنة</span>
               )}
             </div>
 

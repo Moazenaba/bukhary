@@ -171,7 +171,7 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
     { id: 'daily_alerts', label: 'التنبيهات والمهام اليومية', icon: 'notifications_active', desc: 'المهام اليومية العاجلة للمعاونين' },
     { id: 'stats', label: 'حساب ونسبة الإنجاز', icon: 'donut_large', desc: 'لوحة الإحصائيات الشاملة والنسب' },
     { id: 'courses', label: 'إضافة وإدارة الدورات', icon: 'event_repeat', desc: 'إدارة الدورات العلمية الصيفية' },
-    { id: 'assistants', label: 'الشيوخ والصلاحيات', icon: 'badge', desc: 'إدارة الشيوخ ورؤساء اللجان وإسنادهم للجان والحفلات' },
+    { id: 'assistants', label: 'الشيوخ والصلاحيات', icon: 'badge', desc: 'إدارة الشيوخ ومشايخ اللجان وإسنادهم للجان والحفلات' },
   ];
 
   // Fallback to AuthService & LocalStorage if props are syncing
@@ -1192,7 +1192,7 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
               الدور الجديد
               <select value={demoteTo} onChange={(e) => setDemoteTo(e.target.value as UserRole)} className="mt-1 w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs">
                 <option value="admin">أدمن</option>
-                <option value="committee_head">رئيس لجنة</option>
+                <option value="committee_head">شيخ لجنة</option>
                 <option value="sheikh">شيخ</option>
               </select>
             </label>
