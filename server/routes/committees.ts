@@ -13,6 +13,7 @@ import {
   canStaffCommittee,
   committeeViewer,
   isAdminRole,
+  isMemberVisible,
   isAllowed,
   isScopedRole,
   observedCommitteeIds,
@@ -154,19 +155,27 @@ async function presenterFor(db: Queryable, user: Principal) {
      ORDER BY name ASC;`
   );
   const hidden = new Set<string>(isAllowed(user, 'users.admins') ? [] : rows.filter((r) => isAdminRole(r.role)).map((r) => r.id));
-  // Jobs on committees: owners show as the committee's head (with their phone), everyone else as a sheikh.
-  const { rows: jobs } = await db.query(`SELECT committee_id, user_id, role FROM committee_staff WHERE status = 'active';`);
-  const jobOf = new Map<string, string[]>();
-  for (const j of jobs) jobOf.set(`${j.committee_id}:${j.user_id}`, [...(jobOf.get(`${j.committee_id}:${j.user_id}`) ?? []), j.role]);
-  const staffBy = new Map<string, Person[]>();
+  // Who is on each committee: committee_staff is the one place that says so (owner, observers, ceremony sheikhs).
+  const { rows: jobs } = await db.query(
+    `SELECT s.committee_id, s.user_id, s.role, s.can_assign, s.notified_at, u.name, u.phone
+     FROM committee_staff s JOIN app_users u ON u.id = s.user_id
+     WHERE s.status = 'active' AND u.status = 'approved'
+     ORDER BY CASE s.role WHEN 'owner' THEN 0 WHEN 'observer' THEN 1 ELSE 2 END, u.name;`
+  );
+  const jobsBy = new Map<string, any[]>();
+  const hasJob = new Set<string>();
+  for (const j of jobs) {
+    jobsBy.set(j.committee_id, [...(jobsBy.get(j.committee_id) ?? []), j]);
+    hasJob.add(`${j.committee_id}:${j.user_id}`);
+  }
+  // Older data only: people on a committee by the account's list with no job there (migration 028 gives them one).
+  const legacyBy = new Map<string, Person[]>();
   for (const r of rows) {
     if (!isScopedRole(r.role)) continue;
     for (const cid of Array.isArray(r.assigned_committee_ids) ? r.assigned_committee_ids : []) {
-      const mine = jobOf.get(`${cid}:${r.id}`);
-      const head = mine ? mine.includes('owner') : r.role === 'committee_head';
-      const list = staffBy.get(cid) ?? [];
-      list.push({ id: r.id, name: r.name, role: head ? 'committee_head' : 'sheikh', ...(head && r.phone ? { phone: r.phone } : {}) });
-      staffBy.set(cid, list);
+      if (hasJob.has(`${cid}:${r.id}`)) continue;
+      const head = r.role === 'committee_head';
+      legacyBy.set(cid, [...(legacyBy.get(cid) ?? []), { id: r.id, name: r.name, role: head ? 'committee_head' : 'sheikh', ...(head && r.phone ? { phone: r.phone } : {}) }]);
     }
   }
   return {
@@ -174,12 +183,31 @@ async function presenterFor(db: Queryable, user: Principal) {
     present(row: any) {
       const c = committeeFromRow(row);
       const viewer = committeeViewer(user, row);
+      const full = viewer === 'admin' || viewer === 'manager';
       // Observers do not see the ceremony's sheikhs; ceremony sheikhs see only the committee's owner.
       const attendees: Person[] | undefined = c.ceremonyDetails && viewer === 'observer' ? [] : c.ceremonyDetails?.attendees;
-      const staff = (staffBy.get(row.id) ?? []).filter((p) => viewer !== 'ceremony_sheikh' || p.role === 'committee_head');
+      // The team, as this person may see it: admins and the manager all of it; members only from «active» on, each
+      // seeing their own kind of colleague (an observer no ceremony sheikhs, a ceremony sheikh no observers).
+      const team = (jobsBy.get(row.id) ?? [])
+        .filter((j) => !hidden.has(j.user_id))
+        .filter((j) => full || (isMemberVisible(row.lifecycle) && (viewer === 'owner' || j.role === 'owner' || (viewer === 'observer' ? j.role === 'observer' : viewer === 'ceremony_sheikh' && j.role === 'ceremony_sheikh'))))
+        .map((j) => ({
+          id: j.user_id as string,
+          name: j.name as string,
+          role: j.role as 'owner' | 'observer' | 'ceremony_sheikh',
+          // Only the owner's phone is sent: the others on the committee are told to call them.
+          ...(j.role === 'owner' && j.phone ? { phone: j.phone as string } : {}),
+          ...(full ? { canAssign: Boolean(j.can_assign), told: Boolean(j.notified_at) } : {}),
+        }));
+      // The older shape (owner as committee head, observers as sheikhs), for apps that predate `team`.
+      const staff: Person[] = [
+        ...team.filter((m) => m.role !== 'ceremony_sheikh').map((m) => ({ id: m.id, name: m.name, role: m.role === 'owner' ? 'committee_head' : 'sheikh', ...(m.phone ? { phone: m.phone } : {}) })),
+        ...(legacyBy.get(row.id) ?? []),
+      ].filter((p) => viewer !== 'ceremony_sheikh' || p.role === 'committee_head');
       return {
         ...c,
         ceremonyDetails: attendees ? { ...c.ceremonyDetails, attendees: attendees.filter((a) => !hidden.has(a.id)) } : c.ceremonyDetails,
+        team,
         staff,
         viewer,
       };

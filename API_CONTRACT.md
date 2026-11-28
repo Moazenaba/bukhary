@@ -257,6 +257,12 @@ See `docs/PLAN_ROLES_AND_FLOW.md`. Roles: `super_admin`, `admin`, `exams_manager
 a committee (`committee_staff`): `owner`, `observer`, `ceremony_sheikh`. Committees carry `lifecycle`
 (`draft` → `sent_to_manager` → `observers_open` → `active` → `observed` → `accredited` → `ceremony_done`),
 `lifecycleLabel`, `driver` and, per viewer, `viewer`. `/auth/me` permissions add `staff` and `impersonating`.
+Each committee also carries `team: [{id, name, role: owner|observer|ceremony_sheikh, phone?, canAssign?, told?}]`, read from `committee_staff` and
+filtered per viewer: admins and the exams manager see everyone (with `canAssign` and `told`); members see it from `active` on,
+an observer the owner and observers, a ceremony sheikh the owner and the ceremony's sheikhs, the owner everyone. Only the owner has a
+`phone`. `staff` (owner as `committee_head`, observers as `sheikh`) stays for apps that predate `team`.
+`POST /api/users` with `assignedCommitteeIds` is kept for older apps and now writes jobs: «مراقب» (or «شيخ اللجنة» for a committee head on a committee
+with no owner) for each committee added, and ends the person's jobs on each removed (migration 028 did the same for earlier assignments).
 
 | Method | Path | Who | Notes |
 |---|---|---|---|
