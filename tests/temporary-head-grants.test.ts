@@ -152,7 +152,7 @@ describe('«شيخ اللجنة» stacks with observer roles and ends per commit
       [person.id]
     );
     const who = await t.pool.query('SELECT name FROM app_users WHERE id = $1;', [head.id]);
-    expect(n.rows[0].description).toContain(`رئيس اللجنة: ${who.rows[0].name}`);
+    expect(n.rows[0].description).toContain(`شيخ اللجنة: ${who.rows[0].name}`);
   });
 
   it('a committee whose ceremony is done leaves the grant and ends its observers, and no other committee is touched', async () => {

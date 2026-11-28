@@ -75,7 +75,7 @@ const HEADS: readonly Role[] = ['committee_head'];
 const EXAMS_MANAGER: readonly Role[] = ['super_admin', 'admin', 'exams_manager'];
 
 export const ACTIONS = {
-  'committees.read': { roles: EVERYONE, description: 'عرض اللجان (الشيخ ورئيس اللجنة يريان لجانهما وحفلاتهما فقط)' },
+  'committees.read': { roles: EVERYONE, description: 'عرض اللجان (الشيخ وشيخ اللجنة يريان لجانهما وحفلاتهما فقط)' },
   // «إضافة لجنة جديدة» decides it for committee heads (migration 019 kept it for existing heads).
   // Only an admin creates committees (the flow starts there, docs/PLAN_ROLES_AND_FLOW.md).
   'committees.create': { roles: ADMIN_ROLES, description: 'إضافة لجنة' },

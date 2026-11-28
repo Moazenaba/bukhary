@@ -84,7 +84,7 @@ export async function committeeLine(db: Queryable, committeeId: string) {
   const c = rows[0];
   if (!c) return null;
   const owner = await ownerOf(db, { id: committeeId });
-  const head = owner ? `رئيس اللجنة: ${owner.name}${owner.phone ? ` (${owner.phone})` : ''}` : 'رئيس اللجنة: لم يُسند بعد';
+  const head = owner ? `شيخ اللجنة: ${owner.name}${owner.phone ? ` (${owner.phone})` : ''}` : 'شيخ اللجنة: لم يُسند بعد';
   return {
     number: c.committee_number as number,
     title: `لجنة ${c.committee_number}`,
@@ -195,7 +195,7 @@ export function grantsRouter(pool: Pool) {
            AND EXISTS (SELECT 1 FROM jsonb_array_elements_text(g.committee_ids) x WHERE x = ANY($4::text[]));`,
         [body.userId, body.startsOn, body.endsOn, body.committeeIds]
       );
-      if (overlap.length) throw conflict('لهذا الشخص جولة رئيس لجنة متداخلة على إحدى هذه اللجان في نفس الفترة');
+      if (overlap.length) throw conflict('لهذا الشخص جولة شيخ لجنة متداخلة على إحدى هذه اللجان في نفس الفترة');
       const id = crypto.randomUUID();
       await db.query(
         `INSERT INTO committee_head_grants (id, user_id, committee_ids, starts_on, ends_on, granted_by, granted_by_name)
@@ -249,7 +249,7 @@ export function grantsRouter(pool: Pool) {
       if (!grant || grant.status !== 'active') throw notFound('الجولة غير موجودة أو انتهت');
       const cids: string[] = Array.isArray(grant.committee_ids) ? grant.committee_ids.map(String) : [];
       const rank = deciderRank(user, { user_id: grant.user_id, committee_ids: cids });
-      if (!rank) throw forbidden('القرار في الحفل للرئيس المؤقت أو رئيس اللجنة أو الأدمن فقط');
+      if (!rank) throw forbidden('القرار في الحفل للرئيس المؤقت أو شيخ اللجنة أو الأدمن فقط');
       const prevRank = grant.ceremony_decided_by_role ? RANK[grant.ceremony_decided_by_role as keyof typeof RANK] ?? 0 : 0;
       if (grant.ceremony_decided_by_role && RANK[rank] < prevRank) {
         throw forbidden('قرار أعلى منك مسجّل بالفعل، ولا يمكن تغييره من هنا');

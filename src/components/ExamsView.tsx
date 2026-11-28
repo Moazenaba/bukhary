@@ -551,7 +551,7 @@ export const ExamsView: React.FC<ExamsViewProps> = ({
                 </span>
                 {viewingExam.hasFile && !canDownload && (
                   <p className="text-[12px] text-ink-soft leading-relaxed">
-                    تنزيل ملف الأسئلة متاح للمشرف العام ورؤساء اللجان فقط.
+                    تنزيل ملف الأسئلة متاح للمشرف العام ومشايخ اللجان فقط.
                   </p>
                 )}
                 {viewingExam.notes && (

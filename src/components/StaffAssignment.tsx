@@ -80,7 +80,7 @@ export const CommitteeStaffPanel: React.FC<{ committee: Committee; onChanged?: (
             {staff.map((s) => (
               <li key={s.id} className={`px-2.5 py-1 rounded-full border font-semibold ${AuthService.getRoleBadgeClass(s.role)}`}>
                 {s.name}
-                {s.role === 'committee_head' && <span className="font-normal"> · رئيس لجنة</span>}
+                {s.role === 'committee_head' && <span className="font-normal"> · شيخ لجنة</span>}
               </li>
             ))}
           </ul>

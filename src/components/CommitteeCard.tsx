@@ -196,7 +196,7 @@ export const CommitteeCard: React.FC<CommitteeCardProps> = ({
 
           {headOf(committee) && (
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="text-slate-500 font-semibold">رئيس اللجنة:</span>
+              <span className="text-slate-500 font-semibold">شيخ اللجنة:</span>
               <span className="flex items-center gap-1.5 truncate">
                 <span className="font-bold text-brand truncate">{headOf(committee)!.name}</span>
                 {headOf(committee)!.phone && (
