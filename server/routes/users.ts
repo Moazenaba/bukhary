@@ -9,6 +9,7 @@ import { logger } from '../logger.ts';
 import { type Principal, ROLES, type Role, canSeeRole, canViewRole, grantableRoles, isAllowed, isCommitteeInScope, isSystemPermission } from '../policy.ts';
 import { id, normalizePhone, optionalText, toAsciiDigits } from '../schemas.ts';
 import { notify } from './notifications.ts';
+import { reconcileAssignments } from '../staff.ts';
 
 export const passwordSchema = z
   .string()
@@ -354,9 +355,14 @@ async function saveUser(db: Queryable, req: Request, input: UserInput, opts: Sav
   );
   if (sessionsInvalid) await revokeAllSessions(db, input.id, 'access_changed');
 
+  // The committees on the account become jobs in committee_staff (the one place that says who is on a committee).
+  // Run for every save of an approved account, so an account that got its committees before it was approved, or
+  // before this existed, is brought in line too.
+  const jobsChanged = await reconcileAssignments(db, req, { id: input.id, role, status }, before.assignedIds, assignedIds);
+
   if (approvedNow && existing) {
     await notify(db, { title: 'تم اعتماد حسابك', description: 'يمكنك الآن تسجيل الدخول واستخدام النظام', type: 'success', targetUserId: input.id });
-  } else if (existing && assignedChanged && status === 'approved') {
+  } else if (existing && assignedChanged && status === 'approved' && jobsChanged === 0) {
     await notify(db, { title: 'تم تحديث اللجان المسندة إليك', description: `عدد اللجان: ${allCommittees ? 'كل اللجان' : assignedIds.length}`, type: 'info', targetUserId: input.id });
   }
 

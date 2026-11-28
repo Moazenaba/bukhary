@@ -24,6 +24,8 @@ beforeAll(async () => {
     })
   );
   expect(res.status).toBe(200);
+  // Members see a committee from «active» on (docs/PLAN_ROLES_AND_FLOW.md): this one is already running.
+  await t.pool.query(`UPDATE committees SET lifecycle = 'active' WHERE id = 'contract-committee';`);
   await t.pool.query(
     `INSERT INTO app_users (id, name, phone, role, status, permissions, assigned_committees, assigned_committee_ids, passport_number, created_at, data)
      VALUES ('contract-applicant', 'متقدم', '0512345678', 'sheikh', 'pending', '[]', '[]', '[]', 'P-CONTRACT', NOW(), '{}'),

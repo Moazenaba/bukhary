@@ -342,6 +342,56 @@ export async function endStaff(
     `${STAFF_LABEL[row.role]}: ${row.user_name}${how.reason ? ` — ${how.reason}` : ''}`);
 }
 
+/**
+ * The older way of putting someone on a committee (the account's list of committees: users screen, approving a join
+ * request, the old «فريق اللجنة» button) written as jobs in committee_staff, the one place that says who is on a
+ * committee and as what:
+ * - every committee in `after` where the person has no job as owner or observer gets one: «شيخ اللجنة» for a
+ *   committee head on a committee with no owner yet, «مراقب» for everyone else (the same rule as migration 025);
+ * - every committee in `before` but not in `after` ends the person's jobs there.
+ * Nothing happens for an account that is not approved yet (it is reconciled when it is). Returns how many jobs it
+ * added or ended, so the caller can skip its own generic notice (each job already tells the person).
+ */
+export async function reconcileAssignments(
+  db: Queryable,
+  req: Request,
+  person: { id: string; role: string; status: string },
+  before: string[],
+  after: string[]
+): Promise<number> {
+  if (person.status !== 'approved') return 0;
+  let changes = 0;
+  const removed = before.filter((cid) => !after.includes(cid));
+  if (removed.length) {
+    const { rows } = await db.query(
+      `${STAFF_SELECT} WHERE s.user_id = $1 AND s.committee_id = ANY($2::text[]) AND s.status = 'active' AND s.role IN ('owner', 'observer');`,
+      [person.id, removed]
+    );
+    for (const row of rows as StaffRow[]) {
+      const committee = await loadCommittee(db, row.committee_id, true).catch(() => null);
+      if (!committee) continue;
+      await endStaff(db, req, committee, row, { status: 'removed' });
+      changes++;
+    }
+  }
+  if (after.length) {
+    const { rows: has } = await db.query(
+      `SELECT committee_id FROM committee_staff WHERE user_id = $1 AND committee_id = ANY($2::text[]) AND status = 'active' AND role IN ('owner', 'observer');`,
+      [person.id, after]
+    );
+    const staffed = new Set(has.map((r) => r.committee_id as string));
+    for (const cid of after.filter((c) => !staffed.has(c))) {
+      const committee = await loadCommittee(db, cid, true).catch(() => null);
+      if (!committee) continue;
+      const { rows: owner } = await db.query(`SELECT 1 FROM committee_staff WHERE committee_id = $1 AND role = 'owner' AND status = 'active';`, [cid]);
+      const role: StaffRole = person.role === 'committee_head' && owner.length === 0 ? 'owner' : 'observer';
+      await addStaff(db, req, committee, { userId: person.id, role, confirmConflicts: true });
+      changes++;
+    }
+  }
+  return changes;
+}
+
 /** The step the stages put the committee at (the stage work and the lifecycle stay in step). */
 export function lifecycleFromStages(stages: any): Lifecycle | null {
   const done = (k: string) => Boolean(stages?.[k]?.completed);
