@@ -1,8 +1,8 @@
 {
-  "versionCode": 38,
-  "versionName": "1.1.38",
-  "apk": "app/Bukhari-1.1.38.apk",
-  "sha256": "26cd748b49841836001cf048d8cd2f11d3930b9ba99e098708a354be930acbf9",
+  "versionCode": 39,
+  "versionName": "1.1.39",
+  "apk": "app/Bukhari-1.1.39.apk",
+  "sha256": "061cd1f02b5daa98f0a1c20d9cdaedf9e368e83da486703a4e6533aace4fd5bd",
   "size": 3807870,
-  "notes": "تفعيل أدوار وقوالب الصلاحيات بالكامل بواجهة V2 متكاملة"
+  "notes": "تفعيل الواجهة الجديدة V2 تلقائياً مع إدارة أدوار وقوالب الصلاحيات"
 }
