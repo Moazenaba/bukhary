@@ -1,8 +1,8 @@
 {
-  "versionCode": 40,
-  "versionName": "1.1.40",
-  "apk": "app/Bukhari-1.1.40.apk",
-  "sha256": "a439f03a8bbe911fad63b36314aecae83d7b6dc72c26f22b46866daff4b1546f",
+  "versionCode": 41,
+  "versionName": "1.1.41",
+  "apk": "app/Bukhari-1.1.41.apk",
+  "sha256": "d5fb167a3055d374efcd3fa783cf325cbc9d9e9bacda64aeddb3f659375b7a06",
   "size": 3807870,
-  "notes": "تثبيت الواجهة الجديدة V2 دائماً، وتفعيل تبويبات مدير الحفلات، وخيارات التنبيهات الستة"
+  "notes": "تحسين نظام التحديثات وإضافة خيار التحديث في الواجهة الجديدة"
 }
