@@ -22,8 +22,8 @@ const EXPECTED: Record<Action, [0 | 1, 0 | 1, 0 | 1, 0 | 1, 0 | 1, 0 | 1]> = {
   'committees.update':    [1, 1, 1, 0, 0, 0],
   'committees.delete':    [1, 0, 0, 0, 0, 0],
   'committees.members':   [1, 1, 1, 0, 0, 1],
-  'committees.owner':     [1, 0, 0, 0, 0, 0],
-  'committees.delegate':  [1, 0, 0, 0, 0, 1],
+  'committees.owner':     [1, 0, 0, 0, 0, 1],
+  'committees.delegate':  [0, 0, 0, 0, 0, 0],
   'committees.driver':    [1, 0, 0, 0, 0, 1],
   'committees.ceremony':  [1, 0, 0, 0, 0, 1],
   'lifecycle.admin':      [1, 0, 0, 0, 0, 0],
@@ -47,8 +47,8 @@ const EXPECTED: Record<Action, [0 | 1, 0 | 1, 0 | 1, 0 | 1, 0 | 1, 0 | 1]> = {
   'users.delete':         [1, 0, 0, 0, 0, 0],
   'users.grant':          [1, 0, 0, 0, 0, 0],
   'users.admins':         [0, 0, 0, 0, 0, 0],
-  'profiles.read':        [1, 0, 0, 0, 0, 0],
-  'profiles.write':       [1, 0, 0, 0, 0, 0],
+  'profiles.read':        [0, 0, 0, 0, 0, 0],
+  'profiles.write':       [0, 0, 0, 0, 0, 0],
   'books.read':           [1, 1, 1, 1, 1, 1],
   'books.write':          [1, 0, 1, 0, 0, 0],
   'summerRows.read':      [1, 0, 1, 0, 0, 0],
@@ -119,8 +119,9 @@ describe('scope and grants', () => {
     expect(canAccessExam(head, 'e1')).toBe(true);
     expect(canAccessExam(head, 'e2')).toBe(false);
     expect(canAccessExam(principal({ role: 'committee_head', allExams: true }), 'e2')).toBe(true);
-    expect(canAccessExam(principal({ role: 'sheikh', allowedExamIds: ['e1'] }), 'e1')).toBe(false); // no exams_pdf
-    expect(canAccessExam(principal({ role: 'sheikh', permissions: ['exams_pdf'], allowedExamIds: ['e1'] }), 'e1')).toBe(true);
+    expect(canAccessExam(principal({ role: 'sheikh', observing: [{ id: 'o1', committeeId: 'c1', task: 'exam', book: 'كتاب' }] }), 'e1', 'كتاب')).toBe(false);
+    expect(canAccessExam(principal({ role: 'sheikh', allowedExamIds: ['e1'] }), 'e1')).toBe(true);
+    expect(canAccessExam(principal({ role: 'sheikh', allowedExamIds: ['e1'] }), 'e2')).toBe(false);
     expect(canAccessExam(principal({ role: 'admin' }), 'any')).toBe(true);
   });
 });

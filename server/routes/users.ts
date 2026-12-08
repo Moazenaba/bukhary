@@ -44,6 +44,7 @@ const PROFILE_FIELDS = {
   experience: optionalText(2000),
   availability: optionalText(500),
   preferredCommittees: z.array(z.coerce.number().int()).max(500).optional(),
+  canDoCeremony: z.boolean().optional(),
   interviewDate: optionalText(100),
   interviewNotes: optionalText(2000),
   rejectionReason: optionalText(2000),
@@ -257,6 +258,10 @@ async function saveUser(db: Queryable, req: Request, input: UserInput, opts: Sav
   if ((roleChanged || permsChanged || grantsChanged) && !canGrant) {
     throw forbidden('تعيين الأدوار والصلاحيات متاح للأدمن فقط');
   }
+  const profileChanged = existing ? profileId !== (existing.profile_id ?? null) : profileId !== null;
+  if ((permsChanged || profileChanged) && actor.role !== 'super_admin') {
+    throw forbidden('نظام الصلاحيات المخصص متاح للمشرف العام فقط');
+  }
   // Admins give only the roles below them; admin accounts are a super admin's.
   if ((roleChanged || !existing) && !isSelf && !grantableRoles(actor).includes(role)) {
     throw forbidden('لا يمكنك تعيين هذا الدور');
@@ -408,16 +413,16 @@ function assertManageable(actor: Principal, role: string) {
 export async function staffableUsers(db: Queryable, actor: Principal, ids?: string[]) {
   const roles: Role[] = isAllowed(actor, 'users.admins')
     ? [...ROLES]
-    : isAllowed(actor, 'users.grant')
+    : isAllowed(actor, 'users.grant') || isAllowed(actor, 'committees.owner')
       ? ['committee_head', 'sheikh']
       : ['sheikh'];
   const { rows } = await db.query(
-    `SELECT id, name, role FROM app_users
+    `SELECT id, name, role, COALESCE((data->>'canDoCeremony')::boolean, false) AS can_do_ceremony FROM app_users
      WHERE status = 'approved' AND (role = ANY($1::text[]) OR id = $2) AND ($3::text[] IS NULL OR id = ANY($3::text[]))
      ORDER BY name ASC;`,
     [roles, actor.id, ids ?? null]
   );
-  return rows as Array<{ id: string; name: string; role: Role }>;
+  return rows as Array<{ id: string; name: string; role: Role; can_do_ceremony: boolean }>;
 }
 
 export function usersRouter(pool: Pool, opts: SaveOptions) {
@@ -432,9 +437,13 @@ export function usersRouter(pool: Pool, opts: SaveOptions) {
    * People a task may be assigned to (D-07): anyone allowed to write tasks gets id and name of
    * approved staff, limited to their own committees when they are committee-scoped.
    */
-  r.get('/ceremony-candidates', can('committees.finalize'), route(async (req, res) => {
-    const rows = await staffableUsers(pool, req.user!);
-    res.json({ success: true, users: rows.map((u) => ({ id: u.id, name: u.name, role: u.role })) });
+  r.get('/ceremony-candidates', route(async (req, res) => {
+    const actor = req.user!;
+    if (!isAllowed(actor, 'committees.finalize') && !isAllowed(actor, 'committees.owner') && !isAllowed(actor, 'committees.members')) {
+      throw forbidden();
+    }
+    const rows = await staffableUsers(pool, actor);
+    res.json({ success: true, users: rows.map((u) => ({ id: u.id, name: u.name, role: u.role, canDoCeremony: Boolean(u.can_do_ceremony) })) });
   }));
 
   r.get('/assignable', can('tasks.write'), route(async (req, res) => {

@@ -56,6 +56,7 @@ export interface Person {
   name: string;
   role: string;
   phone?: string;
+  canDoCeremony?: boolean;
 }
 export interface BusyItem {
   committeeId: string;

@@ -1,7 +1,7 @@
 import express, { Router } from 'express';
 import { z } from 'zod';
 import { can } from '../auth.ts';
-import { type Principal, canAccessExam, isAdminRole, isAllowed, observesAnyExam } from '../policy.ts';
+import { type Principal, canAccessExam, isAdminRole, isAllowed } from '../policy.ts';
 import { getSetting } from './systemSettings.ts';
 import { watermarkPdf } from '../watermark.ts';
 import { audit } from '../audit.ts';
@@ -76,11 +76,10 @@ const LIST_SQL = `
 export function examsRouter(pool: Pool) {
   const r = Router();
 
-  // People who manage exams see them all; everyone else sees only the exams chosen for them.
+  // People who manage exams see them all; everyone else sees only the exams manually chosen for them.
   const visible = (user: Principal, examId: string, book?: string) => isAllowed(user, 'exams.write') || canAccessExam(user, examId, book);
-  // An observer sent to a committee for its exam may list and open that book's paper without the general exam rights.
   const canOrObserve = (action: 'exams.read' | 'exams.file') => (req: any, _res: any, next: any) =>
-    !req.user || !(isAllowed(req.user, action) || observesAnyExam(req.user)) ? next(forbidden()) : next();
+    !req.user || !(isAllowed(req.user, action) || req.user.allExams || req.user.allowedExamIds.length > 0) ? next(forbidden()) : next();
 
   r.get('/', canOrObserve('exams.read'), route(async (req, res) => {
     const { rows } = await pool.query(`${LIST_SQL} ORDER BY e.updated_at DESC;`);

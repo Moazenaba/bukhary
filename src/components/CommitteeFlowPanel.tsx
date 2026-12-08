@@ -134,7 +134,9 @@ const AddPerson: React.FC<{
       </button>
     );
   }
-  const options = (people ?? []).filter((p) => !exclude.has(p.id));
+  const options = (people ?? []).filter(
+    (p) => !exclude.has(p.id) && (role === 'observer' || Boolean(p.canDoCeremony))
+  );
   return (
     <div className="p-3 rounded-xl border border-line bg-slate-50 space-y-2">
       {error && <p role="alert" className="text-rose-700 font-semibold">{error}</p>}
@@ -151,6 +153,11 @@ const AddPerson: React.FC<{
               </option>
             ))}
           </select>
+          {role === 'ceremony_sheikh' && options.length === 0 && (
+            <span className="block text-[11px] text-amber-800">
+              لا يوجد مشايخ مصنفون كـ «مراقب وشيخ حفلة» بعد — يمكنك تصنيفهم من صفحة المستخدمين والشيوخ.
+            </span>
+          )}
         </label>
       )}
       <label className="block space-y-1">
@@ -235,7 +242,7 @@ export const CommitteeFlowPanel: React.FC<{ committee: Committee; onChanged?: (c
   const isAdmin = AuthService.can('lifecycle.admin');
   const canStep = next && (next.by === 'admin' ? isAdmin : AuthService.can('lifecycle.manager'));
   const full = data?.viewer === 'admin' || data?.viewer === 'manager';
-  const canStaff = full || (data?.viewer === 'owner' && data.ownerCanAssign);
+  const canStaff = full;
   const observersOpen = isAdmin || at >= lifecycleIndex('observers_open');
   const ceremonyOpen = isAdmin || at >= lifecycleIndex('accredited');
   const onCommittee = useMemo(
@@ -323,43 +330,30 @@ export const CommitteeFlowPanel: React.FC<{ committee: Committee; onChanged?: (c
             )}
           </p>
         ) : (
-          <p className="text-rose-700">لم يُحدد شيخ اللجنة بعد{isAdmin ? ' (مطلوب قبل الإرسال للمدير)' : ''}.</p>
+          <p className="text-rose-700">لم يُحدد شيخ اللجنة بعد (يُحدد قبل تفعيل اللجنة).</p>
         )}
         {AuthService.can('committees.owner') && <OwnerPicker committeeId={committee.id} current={data.owner?.userId} onSaved={changed} />}
-        {AuthService.can('committees.delegate') && data.owner && full && (
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={data.ownerCanAssign}
-              disabled={busy}
-              onChange={(e) => void run(() => StaffApi.setCanAssign(committee.id, e.target.checked))}
-            />
-            <span>السماح لشيخ اللجنة بتعيين المراقبين ومشايخ الحفلة</span>
-          </label>
-        )}
         <DriverBox committee={committee} driver={data.driver} editable={AuthService.can('committees.driver') && full} onSaved={changed} />
       </section>
 
-      {data.viewer !== 'ceremony_sheikh' && (
-        <section className={box} aria-label="المراقبون">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="font-bold text-sm text-ink">المراقبون ({data.observers.length})</h3>
-            {canStaff && observersOpen && (
-              <AddPerson committee={committee} role="observer" day={committee.examDate} exclude={onCommittee} onAdded={changed} />
-            )}
-          </div>
-          {canStaff && !observersOpen && <p className="text-muted">تُضاف المراقبون بعد أن يسمح الأدمن بذلك.</p>}
-          {data.observers.length === 0 ? (
-            <p className="text-muted">لا يوجد مراقبون بعد.</p>
-          ) : (
-            <ul>
-              {data.observers.map((s) => (
-                <PersonRow key={s.id} s={s} canRemove={canStaff} onRemove={() => void run(() => StaffApi.remove(committee.id, s.id), `إزالة ${s.name}؟`)} />
-              ))}
-            </ul>
+      <section className={box} aria-label="المراقبون">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="font-bold text-sm text-ink">المراقبون ({data.observers.length})</h3>
+          {canStaff && observersOpen && (
+            <AddPerson committee={committee} role="observer" day={committee.examDate} exclude={onCommittee} onAdded={changed} />
           )}
-        </section>
-      )}
+        </div>
+        {canStaff && !observersOpen && <p className="text-muted">تُضاف المراقبون بعد أن يسمح الأدمن بذلك.</p>}
+        {data.observers.length === 0 ? (
+          <p className="text-muted">لا يوجد مراقبون بعد.</p>
+        ) : (
+          <ul>
+            {data.observers.map((s) => (
+              <PersonRow key={s.id} s={s} canRemove={canStaff} onRemove={() => void run(() => StaffApi.remove(committee.id, s.id), `إزالة ${s.name}؟`)} />
+            ))}
+          </ul>
+        )}
+      </section>
 
       {data.viewer !== 'observer' && (
         <section className={box} aria-label="الحفلة">

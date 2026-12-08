@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { DATA_ROOT_KEY } from '../data/queries';
 import { AuditLogEntry, DataService } from '../services/DataService';
+import { AuthService } from '../services/AuthService';
 import { errorMessage } from '../services/api';
 import { TableScroll } from './ui/TableScroll';
 
@@ -47,7 +48,7 @@ export const AuditLogView: React.FC = () => {
         <label className="text-xs text-ink-soft">
           النوع
           <select value={entity} onChange={(e) => setEntity(e.target.value)} className="block mt-1 bg-white border border-line rounded-xl px-3 py-2 text-xs">
-            {ENTITIES.map((o) => (
+            {ENTITIES.filter((o) => o.value !== 'permission_profile' || AuthService.isSuperAdmin()).map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
           </select>

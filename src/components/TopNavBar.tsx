@@ -139,16 +139,16 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
 
 
           <span aria-hidden="true" className="hidden md:block w-px h-6 bg-line/70" />
-          {/* Database status (super admins only) */}
+          {/* Database status (super admins only — compact icon button to avoid duplicating sidebar label) */}
           {onOpenDatabaseModal && (
             <button
               type="button"
               onClick={onOpenDatabaseModal}
-              className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300/80 text-emerald-800 text-xs font-bold shadow-2xs cursor-pointer transition-all active:scale-95"
+              className="hidden md:flex items-center justify-center p-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300/80 text-emerald-800 shadow-2xs cursor-pointer transition-all active:scale-95"
               title="حالة قاعدة البيانات"
+              aria-label="حالة قاعدة البيانات"
             >
-              <span className="material-symbols-outlined text-sm">database</span>
-              <span>قاعدة البيانات</span>
+              <span className="material-symbols-outlined text-base">database</span>
             </button>
           )}
 

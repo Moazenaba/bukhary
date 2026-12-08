@@ -71,7 +71,7 @@ export async function peopleFor(db: Pool | any, user: Principal, committee: any)
     return full || viewer === 'owner' || s.user_id === user.id ? p : { ...p, note: undefined };
   };
   const show = (role: string) =>
-    full || viewer === 'owner' || (viewer === 'observer' && role === 'observer') || (viewer === 'ceremony_sheikh' && role === 'ceremony_sheikh');
+    full || viewer === 'owner' || viewer === 'ceremony_sheikh' || (viewer === 'observer' && role === 'observer');
   const out: Record<string, unknown> = {
     viewer,
     lifecycle: committee.lifecycle,
@@ -109,8 +109,8 @@ export function staffRouter(pool: Pool) {
       const committee = await loadCommittee(db, req.params.id, true);
       assertSees(user, committee);
       const direction = assertLifecycleStep(user, committee, to);
-      if (direction === 'forward' && to === 'sent_to_manager' && !(await ownerOf(db, committee))) {
-        throw badRequest('حدد شيخ اللجنة قبل إرسالها للمدير');
+      if (direction === 'forward' && to === 'active' && !(await ownerOf(db, committee))) {
+        throw badRequest('حدد شيخ اللجنة قبل تفعيل اللجنة');
       }
       let updated = await setLifecycle(db, committee, to, { id: user.id, name: user.name });
       if (direction === 'forward') {
@@ -207,13 +207,14 @@ export function staffRouter(pool: Pool) {
     res.json({ success: true });
   }));
 
-  // The admin sets (or changes) the committee's owner («شيخ اللجنة»).
+  // The exams manager (or an admin) sets or changes the committee's owner («شيخ اللجنة»).
   r.put('/:id/owner', route(async (req, res) => {
     const { userId } = z.object({ userId: z.string().min(1).max(255) }).parse(req.body);
     const user = req.user!;
     assertAllowed(user, 'committees.owner');
     const row = await withTransaction(pool, async (db) => {
       const committee = await loadCommittee(db, req.params.id, true);
+      assertSees(user, committee);
       const current = (await activeStaff(db, committee.id)).find((s) => s.role === 'owner');
       if (current?.user_id === userId) return current;
       if (current) await endStaff(db, req, committee, current, { status: 'removed' });
@@ -343,6 +344,7 @@ export function peopleRouter(pool: Pool) {
     const q = z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'التاريخ يجب أن يكون بصيغة YYYY-MM-DD') }).parse(req.query);
     const { rows: people } = await pool.query(
       `SELECT u.id, u.name, u.role, u.phone,
+              COALESCE((u.data->>'canDoCeremony')::boolean, false) AS can_do_ceremony,
               EXISTS (SELECT 1 FROM committee_staff s JOIN committees c ON c.id = s.committee_id
                       WHERE s.user_id = u.id AND s.status = 'active' AND c.lifecycle <> 'ceremony_done') AS has_jobs
        FROM app_users u WHERE u.status = 'approved' AND u.role IN ('committee_head', 'sheikh') ORDER BY u.name;`
@@ -350,7 +352,7 @@ export function peopleRouter(pool: Pool) {
     const busy = await busyOn(pool, people.map((p) => p.id), q.date);
     const byUser = new Map<string, typeof busy>();
     for (const b of busy) byUser.set(b.userId, [...(byUser.get(b.userId) ?? []), b]);
-    const person = (p: any) => ({ id: p.id, name: p.name, role: p.role, ...(p.phone ? { phone: p.phone } : {}) });
+    const person = (p: any) => ({ id: p.id, name: p.name, role: p.role, canDoCeremony: Boolean(p.can_do_ceremony), ...(p.phone ? { phone: p.phone } : {}) });
     res.json({
       success: true,
       date: q.date,

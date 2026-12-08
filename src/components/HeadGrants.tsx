@@ -25,6 +25,7 @@ export const HeadGrantsAdminPanel: React.FC<{ committees: Committee[] }> = ({ co
   const [picked, setPicked] = useState<string[]>([]);
   const [startsOn, setStartsOn] = useState('');
   const [endsOn, setEndsOn] = useState('');
+  const [committeeFilter, setCommitteeFilter] = useState('');
   const [saving, setSaving] = useState(false);
 
   const reload = () =>
@@ -68,6 +69,11 @@ export const HeadGrantsAdminPanel: React.FC<{ committees: Committee[] }> = ({ co
     }
   };
 
+  const visibleCommittees = committees.filter((c) => {
+    const q = committeeFilter.trim();
+    if (!q) return true;
+    return String(c.committeeNumber).includes(q) || (c.committeeName || '').includes(q);
+  });
   const canSubmit = Boolean(userId && picked.length && startsOn && endsOn && endsOn >= startsOn) && !saving;
   return (
     <section className="rounded-2xl border border-line bg-white p-4 space-y-4" aria-label="شيخ اللجنة">
@@ -100,15 +106,28 @@ export const HeadGrantsAdminPanel: React.FC<{ committees: Committee[] }> = ({ co
         </div>
       </div>
 
-      <fieldset>
-        <legend className="font-bold text-sm text-ink mb-1">اللجان</legend>
-        <div className="flex flex-wrap gap-2">
-          {committees.map((c) => (
+      <fieldset className="space-y-2">
+        <legend className="font-bold text-sm text-ink">
+          اللجان {picked.length > 0 ? `(${picked.length} مختارة)` : ''}
+        </legend>
+        {committees.length > 8 && (
+          <input
+            type="search"
+            value={committeeFilter}
+            onChange={(e) => setCommitteeFilter(e.target.value)}
+            placeholder="بحث برقم اللجنة أو اسمها..."
+            aria-label="بحث في لجان شيخ اللجنة"
+            className="w-full rounded-xl border border-line px-3 py-1.5 text-xs bg-slate-50 outline-none focus:border-brand"
+          />
+        )}
+        <div className="flex flex-wrap gap-2 max-h-44 overflow-y-auto p-1">
+          {visibleCommittees.map((c) => (
             <label key={c.id} className={`px-3 py-1.5 rounded-full border text-sm cursor-pointer ${picked.includes(c.id) ? 'bg-ink text-white border-ink' : 'border-line'}`}>
               <input type="checkbox" className="sr-only" checked={picked.includes(c.id)} onChange={() => toggle(c.id)} />
               لجنة {c.committeeNumber}
             </label>
           ))}
+          {visibleCommittees.length === 0 && <span className="text-xs text-muted">لا توجد لجان مطابقة</span>}
         </div>
       </fieldset>
 

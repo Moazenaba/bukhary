@@ -116,7 +116,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       items: [
         {
           id: 'assistants',
-          label: 'الشيوخ والصلاحيات',
+          label: isSuperAdmin ? 'الشيوخ والصلاحيات' : 'المستخدمون والشيوخ',
           icon: 'badge',
           badge: pendingAssistantsCount > 0 ? `${pendingAssistantsCount} معلق` : null,
           isPendingBadge: pendingAssistantsCount > 0,
@@ -159,8 +159,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     (acc, sec) => acc + sec.items.filter((i) => i.visible).length,
     0
   );
-
-  const canAddNewCommittee = AuthService.can('committees.create');
 
   const handleSelectTab = (tab: NavTab) => {
     setActiveTab(tab);
@@ -303,23 +301,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
             );
           })}
-
-          {/* Quick Action: Add New Committee */}
-          {canAddNewCommittee && (
-            <div className="pt-2 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => {
-                  onOpenNewCommittee();
-                  setIsOpenMobile(false);
-                }}
-                className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-extrabold bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-brand transition-all cursor-pointer shadow-2xs active:scale-[0.98]"
-              >
-                <span className="material-symbols-outlined text-lg">add_circle</span>
-                <span>+ إضافة لجنة جديدة</span>
-              </button>
-            </div>
-          )}
 
           {onOpenSettings && AuthService.can('settings.write') && (
             <div className="pt-2">
