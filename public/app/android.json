@@ -1,8 +1,8 @@
 {
-  "versionCode": 41,
-  "versionName": "1.1.41",
-  "apk": "app/Bukhari-1.1.41.apk",
-  "sha256": "d5fb167a3055d374efcd3fa783cf325cbc9d9e9bacda64aeddb3f659375b7a06",
+  "versionCode": 42,
+  "versionName": "1.1.42",
+  "apk": "app/Bukhari-1.1.42.apk",
+  "sha256": "9c2b323b74ea2698ca8304f80b8f3940f65d9de67a9fd51107994a8b86150999",
   "size": 3807870,
-  "notes": "تحسين نظام التحديثات وإضافة خيار التحديث في الواجهة الجديدة"
+  "notes": "إبقاء دليل الأدوار فقط، وإضافة الامتحانات للسوبر أدمن والأدمن"
 }
