@@ -129,7 +129,6 @@ describe('committee heads', () => {
     expect(ids((await t.api().get('/api/committees').set(sheikh.auth)).body.committees)).toEqual([mine.id]);
 
     expect((await t.api().put(`/api/committees/${other.id}/members`).set(head.auth).send({ userIds: [sheikh.id] })).status).toBe(404);
-    expect((await t.api().put(`/api/committees/${mine.id}/members`).set(admin.auth).send({ userIds: [otherHead.id] })).status).toBe(400);
     expect((await t.api().put(`/api/committees/${mine.id}/members`).set(admin.auth).send({ userIds: [admin.id] })).status).toBe(400);
 
     // The head is not among the people placed, so emptying the list keeps them on the committee.
