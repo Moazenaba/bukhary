@@ -149,7 +149,7 @@ describe('an exam observer keeps the sheikh role and gains read access on one co
   });
 
   it('a head cannot end it; a manager can, and everything returns to the role', async () => {
-    expect((await t.api().post(`/api/assignments/${assignmentId}/end`).set(strangerHead.auth)).status).toBe(403);
+    expect((await t.api().post(`/api/assignments/${assignmentId}/end`).set(strangerHead.auth)).status).toBe(404);
     expect((await t.api().post(`/api/assignments/${assignmentId}/end`).set(head.auth)).status).toBe(403);
     const before = await audits('assignment.end');
     const res = await t.api().post(`/api/assignments/${assignmentId}/end`).set(admin.auth);

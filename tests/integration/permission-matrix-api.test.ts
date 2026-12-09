@@ -69,7 +69,7 @@ afterAll(async () => {
 describe.each(PEOPLE)('$label', (who) => {
   let user: Awaited<ReturnType<typeof userWithToken>>;
   beforeAll(async () => {
-    user = await userWithToken(t, { role: who.role, permissions: who.permissions, committeeIds: [mine.id] });
+    user = await userWithToken(t, { role: who.role, permissions: who.permissions, committeeIds: [mine.id], allExams: false });
   });
   it.each(PROBES.map((p) => [p.action, p] as const))('%s', async (action, probe) => {
     const allowed = isAllowed({ role: who.role as any, permissions: who.permissions }, action);
