@@ -105,20 +105,21 @@ describe('admins and super admins', () => {
 });
 
 describe('committee heads', () => {
-  it('staff only the committees they head, with sheikhs only; added and removed sheikhs are told', async () => {
+  it('only managers staff committees, with sheikhs only; added and removed sheikhs are told', async () => {
     const mine = await committee(10);
     const other = await committee(11);
     const head = await userWithToken(t, { role: 'committee_head', committeeIds: [mine.id] });
     const sheikh = await userWithToken(t, { role: 'sheikh', name: 'الشيخ أحمد' });
     const otherHead = await userWithToken(t, { role: 'committee_head' });
-    // A head staffs a committee only as its owner with «صلاحية التعيين» (can_assign).
+    // Committee heads cannot staff committees even if marked as owner with can_assign.
     expect((await t.api().put(`/api/committees/${mine.id}/members`).set(head.auth).send({ userIds: [sheikh.id] })).status).toBe(403);
     await t.pool.query(
       `INSERT INTO committee_staff (id, committee_id, user_id, role, can_assign, notified_at) VALUES ($1, $2, $3, 'owner', true, NOW());`,
       [`stf-${mine.id}`, mine.id, head.id]
     );
+    expect((await t.api().put(`/api/committees/${mine.id}/members`).set(head.auth).send({ userIds: [sheikh.id] })).status).toBe(403);
 
-    const add = await t.api().put(`/api/committees/${mine.id}/members`).set(head.auth).send({ userIds: [sheikh.id] });
+    const add = await t.api().put(`/api/committees/${mine.id}/members`).set(admin.auth).send({ userIds: [sheikh.id] });
     expect(add.status).toBe(200);
     expect(add.body.committee.staff).toEqual(expect.arrayContaining([
       { id: sheikh.id, name: 'الشيخ أحمد', role: 'sheikh' },
@@ -127,13 +128,12 @@ describe('committee heads', () => {
     expect((await inbox(sheikh.auth)).some((m) => m.startsWith('تم تكليفك بالمراقبة في لجنة 10'))).toBe(true);
     expect(ids((await t.api().get('/api/committees').set(sheikh.auth)).body.committees)).toEqual([mine.id]);
 
-    // Another committee does not exist for him.
     expect((await t.api().put(`/api/committees/${other.id}/members`).set(head.auth).send({ userIds: [sheikh.id] })).status).toBe(404);
-    expect((await t.api().put(`/api/committees/${mine.id}/members`).set(head.auth).send({ userIds: [otherHead.id] })).status).toBe(400);
-    expect((await t.api().put(`/api/committees/${mine.id}/members`).set(head.auth).send({ userIds: [admin.id] })).status).toBe(400);
+    expect((await t.api().put(`/api/committees/${mine.id}/members`).set(admin.auth).send({ userIds: [otherHead.id] })).status).toBe(400);
+    expect((await t.api().put(`/api/committees/${mine.id}/members`).set(admin.auth).send({ userIds: [admin.id] })).status).toBe(400);
 
-    // The head is not among the people they place, so emptying the list keeps them on the committee.
-    const remove = await t.api().put(`/api/committees/${mine.id}/members`).set(head.auth).send({ userIds: [] });
+    // The head is not among the people placed, so emptying the list keeps them on the committee.
+    const remove = await t.api().put(`/api/committees/${mine.id}/members`).set(admin.auth).send({ userIds: [] });
     expect(remove.status).toBe(200);
     expect(ids(remove.body.committee.staff)).toEqual([head.id]);
     expect((await inbox(sheikh.auth)).some((m) => m.startsWith('تم إلغاء تكليفك (مراقب) في لجنة 10'))).toBe(true);

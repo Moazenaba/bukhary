@@ -128,7 +128,7 @@ describe('authorization', () => {
 
   it('sheikhs write nothing anywhere, whatever permissions they hold', async () => {
     const c = await createCommittee({ committeeNumber: 40 });
-    const sheikh = await userWithToken(t, { role: 'sheikh', permissions: ['manage_committees', 'calendar_schedule', 'database_sheets'] });
+    const sheikh = await userWithToken(t, { role: 'sheikh', allExams: false, permissions: ['manage_committees', 'calendar_schedule', 'database_sheets'] });
     expect((await t.api().get('/api/committees').set(sheikh.auth)).status).toBe(200);
     expect((await t.api().patch(`/api/committees/${c.id}`).set(sheikh.auth).send({ stages: { exam: { completed: true } } })).status).toBe(403);
     expect((await t.api().post('/api/tasks').set(sheikh.auth).send({ id: 't1', title: 'x', date: '2026-10-01' })).status).toBe(403);
