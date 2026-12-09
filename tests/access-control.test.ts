@@ -209,7 +209,7 @@ describe('exam allow-lists (API-06, API-13)', () => {
   });
 
   it('sheikhs never see exams or sample questions', async () => {
-    const asst = await userWithToken(t, { role: 'sheikh' });
+    const asst = await userWithToken(t, { role: 'sheikh', allExams: false });
     const list = await t.api().get('/api/exams').set(asst.auth);
     expect(list.status).toBe(403);
     expect(JSON.stringify(list.body)).not.toContain('سؤال سري');

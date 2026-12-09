@@ -112,20 +112,16 @@ describe('staffing and activation (exams manager)', () => {
   });
 });
 
-describe('the owner is a supervisor unless given the right to assign', () => {
-  it('cannot staff without can_assign; the manager gives it and the owner is told', async () => {
+describe('the owner is a supervisor without staffing rights', () => {
+  it('owner cannot staff and can-assign delegation is disabled', async () => {
     expect((await addStaff(owner, c.id, { userId: outsider.id, role: 'observer' })).status).toBe(403);
     expect((await t.api().patch(`/api/committees/${c.id}/owner/can-assign`).set(owner.auth).send({ value: true })).status).toBe(403);
-    expect((await t.api().patch(`/api/committees/${c.id}/owner/can-assign`).set(manager.auth).send({ value: true })).status).toBe(200);
-    expect((await inbox(owner)).some((m) => m.startsWith('يمكنك الآن تعيين المراقبين ومشايخ الحفلة في لجنة 1'))).toBe(true);
-    const added = await addStaff(owner, c.id, { userId: outsider.id, role: 'observer' });
-    expect(added.status).toBe(201);
-    expect((await t.api().delete(`/api/committees/${c.id}/staff/${added.body.staff.id}`).set(owner.auth)).status).toBe(200);
-    expect((await t.api().patch(`/api/committees/${c.id}/owner/can-assign`).set(manager.auth).send({ value: false })).status).toBe(200);
+    expect((await t.api().patch(`/api/committees/${c.id}/owner/can-assign`).set(manager.auth).send({ value: true })).status).toBe(403);
   });
 
-  it('only the admin changes the owner', async () => {
-    expect((await t.api().put(`/api/committees/${c.id}/owner`).set(manager.auth).send({ userId: outsider.id })).status).toBe(403);
+  it('the manager can change the owner', async () => {
+    expect((await t.api().put(`/api/committees/${c.id}/owner`).set(manager.auth).send({ userId: outsider.id })).status).toBe(200);
+    expect((await t.api().put(`/api/committees/${c.id}/owner`).set(admin.auth).send({ userId: owner.id })).status).toBe(200);
   });
 });
 
@@ -219,11 +215,11 @@ describe('after the exam: observed, accredited, ceremony', () => {
     for (const part of ['القاعة الكبرى', '2026-12-20 7 م', 'المكرّمون: 8', 'شيخ حفل أ', 'عم سيد']) expect(forB, part).toContain(part);
   });
 
-  it('ceremony sheikhs see each other, not the observers; observers do not see the ceremony sheikhs', async () => {
+  it('ceremony sheikhs see each other and observers; observers do not see the ceremony sheikhs', async () => {
     const asCer = (await people(cerA, c.id)).body;
     expect(asCer.viewer).toBe('ceremony_sheikh');
     expect(asCer.ceremonySheikhs.map((s: any) => s.name).sort()).toEqual(['شيخ حفل أ', 'شيخ حفل ب']);
-    expect(asCer.observers).toEqual([]);
+    expect(asCer.observers.map((o: any) => o.name)).toEqual(expect.arrayContaining(['مراقب أ', 'مراقب ب']));
     const asObs = (await people(obsB, c.id)).body;
     expect(asObs.ceremonySheikhs).toEqual([]);
     const committeeAsObs = (await t.api().get(`/api/committees/${c.id}`).set(obsB.auth)).body.committee;
