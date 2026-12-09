@@ -65,11 +65,16 @@ const CommitteeDetailForm: React.FC<CommitteeDetailModalProps & { committee: Com
   startInEdit = false,
 }) => {
   useEscapeKey(onClose);
+  // Active modal tab to avoid overwhelming users with a giant scrolling page
+  const [modalTab, setModalTab] = useState<'flow' | 'stages' | 'details'>(startInEdit ? 'details' : 'flow');
   // Suggested names come from «إعدادات النظام» (they used to be written in this file).
   const { settings } = useSettings();
   const editSectionRef = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
-    if (startInEdit) editSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (startInEdit) {
+      setModalTab('details');
+      editSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }, [startInEdit]);
 
   // Controls follow what the server will accept: the action and this committee's scope (WEB-09).
@@ -518,183 +523,98 @@ const CommitteeDetailForm: React.FC<CommitteeDetailModalProps & { committee: Com
           </button>
         </div>
 
+        {/* Modal Tabs */}
+        <div className="px-5 pt-2.5 pb-2 border-b border-line/40 bg-slate-50/80 flex items-center gap-2 overflow-x-auto overflow-y-hidden shrink-0">
+          <button
+            type="button"
+            onClick={() => setModalTab('flow')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1.5 shrink-0 transition-all ${
+              modalTab === 'flow' ? 'bg-brand text-white shadow-xs' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+            }`}
+          >
+            <span className="material-symbols-outlined text-base">verified</span>
+            <span>سير اللجنة والفريق</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setModalTab('stages')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1.5 shrink-0 transition-all ${
+              modalTab === 'stages' ? 'bg-brand text-white shadow-xs' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+            }`}
+          >
+            <span className="material-symbols-outlined text-base">timeline</span>
+            <span>مراحل العمل والدرجات</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setModalTab('details')}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1.5 shrink-0 transition-all ${
+              modalTab === 'details' ? 'bg-brand text-white shadow-xs' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+            }`}
+          >
+            <span className="material-symbols-outlined text-base">edit_note</span>
+            <span>بيانات اللجنة والسجل</span>
+          </button>
+        </div>
+
         {/* Content Body */}
-        <div className="p-5 overflow-y-auto flex-1 space-y-6">
-          {/* Quick Info Grid */}
-          <div className="bg-canvas p-4 rounded-xl border border-line/40 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <div>
-              <span className="text-muted block font-semibold mb-0.5">مسار المسابقة / الكتاب:</span>
-              <span className="font-bold text-brand">{committee.competitionBook}</span>
-            </div>
-            <div>
-              <span className="text-muted block font-semibold mb-0.5">الفرع:</span>
-              <span className="font-bold text-ink">{committee.branch}</span>
-            </div>
-            <div>
-              <span className="text-muted block font-semibold mb-0.5">الجمعية:</span>
-              <span className="font-bold text-ink">
-                {committee.associationName || '—'}
-              </span>
-            </div>
-            <div>
-              <span className="text-muted block font-semibold mb-0.5">الدورة التابعة لها:</span>
-              {canEditBase && courses && courses.length > 0 ? (
-                <select
-                  value={courseId}
-                  onChange={(e) => setCourseId(e.target.value)}
-                  className="w-full bg-white border border-line rounded-lg px-2 py-1 text-xs font-bold text-brand outline-none"
-                >
-                  {courses.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} {c.status === 'active' ? '⚡' : ''}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <span className="font-bold text-brand">
-                  {committee.courseName || courses.find((c) => c.id === committee.courseId)?.name || '—'}
-                </span>
-              )}
-            </div>
-
-            {/* عدد الطلاب باللجنة */}
-            <div>
-              <span className="text-muted block font-semibold mb-0.5">عدد الطلاب باللجنة:</span>
-              <span className="font-bold font-mono text-ink">
-                {studentsCount ? `${studentsCount} ${isWomenCommittee ? 'طالبة' : 'طالباً'}` : 'غير محدد'}
-              </span>
-            </div>
-
-            {/* تصنيف اللجنة في حال كانت نسائية فقط */}
-            {isWomenCommittee && (
-              <div>
-                <span className="text-muted block font-semibold mb-0.5">التصنيف:</span>
-                <span className="font-bold text-rose-700 inline-flex items-center gap-1">
-                  <span>🧕</span>
-                  <span>لجنة نسائية</span>
-                </span>
-              </div>
-            )}
-
-            {/* بيانات الشيخ المرسل إليه */}
-            <div>
-              <span className="text-muted block font-semibold mb-0.5">الشيخ المرسل إليه:</span>
-              <span className="font-bold text-brand">
-                {sheikhName || 'لم يُحدد'}
-              </span>
-            </div>
-
-            <div>
-              <span className="text-muted block font-semibold mb-0.5">رقم هاتف الشيخ:</span>
-              {sheikhPhone ? (
-                <a
-                  href={`tel:${sheikhPhone}`}
-                  className="font-bold font-mono text-brand hover:underline inline-flex items-center gap-1"
-                  dir="ltr"
-                >
-                  <span>📞</span>
-                  <span>{sheikhPhone}</span>
-                </a>
-              ) : (
-                <span className="text-gray-400">غير مسجل</span>
-              )}
-            </div>
-
-            <div>
-              <span className="text-muted block font-semibold mb-0.5">مكان الشيخ (المسجد / القاعة / البلد):</span>
-              <span className="font-bold text-ink">
-                {sheikhCountry || 'غير محدد'}
-              </span>
-              {mapsUrl(sheikhCountry) && (
-                <a
-                  href={mapsUrl(sheikhCountry)!}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mr-2 text-brand font-bold hover:underline"
-                >
-                  افتح في الخرائط
-                </a>
-              )}
-            </div>
-
-            <div>
-              <span className="text-muted block font-semibold mb-0.5">شيخ اللجنة (للتواصل في المكان):</span>
-              {headOf(committee) ? (
-                <>
-                  <span className="font-bold text-ink">{headOf(committee)!.name}</span>
-                  {headOf(committee)!.phone ? (
-                    <a
-                      href={`tel:${headOf(committee)!.phone}`}
-                      className="mr-2 font-bold font-mono text-brand hover:underline"
-                      dir="ltr"
+        <div className="p-5 overflow-y-auto flex-1 space-y-5">
+          {modalTab === 'flow' && (
+            <>
+              {/* Reception and exam readiness (WEB-06): recorded by the server with who and when */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div className={`p-3.5 rounded-xl border ${committee.receivedByAssistant ? 'bg-emerald-50/70 border-emerald-200' : 'bg-canvas border-line/40'}`}>
+                  <span className="font-bold text-ink flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-emerald-700 text-base">inventory</span>
+                    <span>استلام اللجنة</span>
+                  </span>
+                  <p className="mt-1 text-ink-soft">
+                    {committee.receivedByAssistant
+                      ? `استلمها ${committee.receivedByAssistant.assistantName} — ${formatWhen(committee.receivedByAssistant.receivedAt)}`
+                      : 'لم يُوثَّق الاستلام بعد'}
+                  </p>
+                  {canReception && onReceiveCommittee && (
+                    <button
+                      type="button"
+                      onClick={() => onReceiveCommittee(committee.id, Boolean(committee.receivedByAssistant))}
+                      className="mt-2 px-3 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-900 font-bold cursor-pointer hover:bg-emerald-50"
                     >
-                      📞 {headOf(committee)!.phone}
-                    </a>
-                  ) : (
-                    <span className="mr-2 text-gray-400">لم يُسجل له رقم</span>
+                      {committee.receivedByAssistant ? 'إلغاء توثيق الاستلام' : 'توثيق الاستلام'}
+                    </button>
                   )}
-                </>
-              ) : (
-                <span className="text-gray-400">لسه ما اتسندش شيخ لجنة</span>
-              )}
-            </div>
+                </div>
+                <div className={`p-3.5 rounded-xl border ${committee.examApprovedBy ? 'bg-blue-50/70 border-blue-200' : 'bg-canvas border-line/40'}`}>
+                  <span className="font-bold text-ink flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-blue-700 text-base">verified</span>
+                    <span>جاهزية وتوزيع الامتحان</span>
+                  </span>
+                  <p className="mt-1 text-ink-soft">
+                    {committee.examApprovedBy
+                      ? `اعتمدها ${committee.examApprovedBy.assistantName} — ${formatWhen(committee.examApprovedBy.approvedAt)}`
+                      : 'غير معتمدة بعد'}
+                  </p>
+                  {canReception && onApproveExamReadiness && (
+                    <button
+                      type="button"
+                      onClick={() => onApproveExamReadiness(committee.id, Boolean(committee.examApprovedBy))}
+                      className="mt-2 px-3 py-1.5 rounded-lg bg-white border border-blue-300 text-blue-900 font-bold cursor-pointer hover:bg-blue-50"
+                    >
+                      {committee.examApprovedBy ? 'إلغاء الاعتماد' : 'اعتماد الجاهزية'}
+                    </button>
+                  )}
+                </div>
+              </div>
 
-            <div className="sm:col-span-3 pt-2 border-t border-line/20">
-              <span className="text-muted font-semibold">أعضاء اللجنة: </span>
-              <span className="font-bold text-ink">{(members.length > 0 ? members : committee.members).join(' — ')}</span>
-            </div>
-          </div>
+              <MyObservationPanel committee={committee} />
+              <CommitteeFlowPanel committee={committee} onChanged={onCommitteeChanged} />
+              <CeremonyDecisionCard committee={committee} />
+            </>
+          )}
 
-          {/* Reception and exam readiness (WEB-06): recorded by the server with who and when */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div className={`p-3.5 rounded-xl border ${committee.receivedByAssistant ? 'bg-emerald-50/70 border-emerald-200' : 'bg-canvas border-line/40'}`}>
-              <span className="font-bold text-ink flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-emerald-700 text-base">inventory</span>
-                <span>استلام اللجنة</span>
-              </span>
-              <p className="mt-1 text-ink-soft">
-                {committee.receivedByAssistant
-                  ? `استلمها ${committee.receivedByAssistant.assistantName} — ${formatWhen(committee.receivedByAssistant.receivedAt)}`
-                  : 'لم يُوثَّق الاستلام بعد'}
-              </p>
-              {canReception && onReceiveCommittee && (
-                <button
-                  type="button"
-                  onClick={() => onReceiveCommittee(committee.id, Boolean(committee.receivedByAssistant))}
-                  className="mt-2 px-3 py-1.5 rounded-lg bg-white border border-emerald-300 text-emerald-900 font-bold cursor-pointer hover:bg-emerald-50"
-                >
-                  {committee.receivedByAssistant ? 'إلغاء توثيق الاستلام' : 'توثيق الاستلام'}
-                </button>
-              )}
-            </div>
-            <div className={`p-3.5 rounded-xl border ${committee.examApprovedBy ? 'bg-blue-50/70 border-blue-200' : 'bg-canvas border-line/40'}`}>
-              <span className="font-bold text-ink flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-blue-700 text-base">verified</span>
-                <span>جاهزية وتوزيع الامتحان</span>
-              </span>
-              <p className="mt-1 text-ink-soft">
-                {committee.examApprovedBy
-                  ? `اعتمدها ${committee.examApprovedBy.assistantName} — ${formatWhen(committee.examApprovedBy.approvedAt)}`
-                  : 'غير معتمدة بعد'}
-              </p>
-              {canReception && onApproveExamReadiness && (
-                <button
-                  type="button"
-                  onClick={() => onApproveExamReadiness(committee.id, Boolean(committee.examApprovedBy))}
-                  className="mt-2 px-3 py-1.5 rounded-lg bg-white border border-blue-300 text-blue-900 font-bold cursor-pointer hover:bg-blue-50"
-                >
-                  {committee.examApprovedBy ? 'إلغاء الاعتماد' : 'اعتماد الجاهزية'}
-                </button>
-              )}
-            </div>
-          </div>
-
-          <MyObservationPanel committee={committee} />
-          <CommitteeFlowPanel committee={committee} onChanged={onCommitteeChanged} />
-          <CeremonyDecisionCard committee={committee} />
-
-          {/* Section: Stages Progression with Special Scoring & Aggregation Details */}
-          <div className="space-y-3">
+          {modalTab === 'stages' && (
+            <>
+              {/* Section: Stages Progression with Special Scoring & Aggregation Details */}
+              <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-sm text-ink flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-brand">timeline</span>
@@ -1687,10 +1607,65 @@ const CommitteeDetailForm: React.FC<CommitteeDetailModalProps & { committee: Com
               })}
             </div>
           </div>
+            </>
+          )}
 
-          <CommitteeHistory committeeId={committee.id} />
+          {modalTab === 'details' && (
+            <>
+              {/* Quick Info Summary */}
+              <div className="bg-canvas p-4 rounded-xl border border-line/40 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div>
+                  <span className="text-muted block font-semibold mb-0.5">الدورة التابعة لها:</span>
+                  {canEditBase && courses && courses.length > 0 ? (
+                    <select
+                      value={courseId}
+                      onChange={(e) => setCourseId(e.target.value)}
+                      className="w-full bg-white border border-line rounded-lg px-2 py-1 text-xs font-bold text-brand outline-none"
+                    >
+                      {courses.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} {c.status === 'active' ? '⚡' : ''}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <span className="font-bold text-brand">
+                      {committee.courseName || courses.find((c) => c.id === committee.courseId)?.name || '—'}
+                    </span>
+                  )}
+                </div>
+                <div>
+                  <span className="text-muted block font-semibold mb-0.5">شيخ اللجنة:</span>
+                  {headOf(committee) ? (
+                    <span className="font-bold text-ink">
+                      {headOf(committee)!.name}
+                      {headOf(committee)!.phone && (
+                        <a href={`tel:${headOf(committee)!.phone}`} className="mr-2 font-mono text-brand hover:underline" dir="ltr">
+                          📞 {headOf(committee)!.phone}
+                        </a>
+                      )}
+                    </span>
+                  ) : (
+                    <span className="text-gray-400">غير مسند بعد</span>
+                  )}
+                </div>
+                <div>
+                  <span className="text-muted block font-semibold mb-0.5">الشيخ الميداني / المكان:</span>
+                  <span className="font-bold text-ink">{sheikhName || '—'}</span>
+                  {sheikhCountry && (
+                    <span className="text-muted block">
+                      {sheikhCountry}
+                      {mapsUrl(sheikhCountry) && (
+                        <a href={mapsUrl(sheikhCountry)!} target="_blank" rel="noopener noreferrer" className="mr-2 text-brand font-bold hover:underline">
+                          (الخرائط)
+                        </a>
+                      )}
+                    </span>
+                  )}
+                </div>
+              </div>
 
-          {/* Section: Sheikh, Students & Committee Type Edit */}
+              {/* Section: Sheikh, Students & Committee Type Edit */}
           {canEditBase && (
             <div ref={editSectionRef} id="committee-edit-section" className={`bg-canvas p-4 rounded-xl border space-y-3 scroll-mt-4 ${startInEdit ? 'border-brand ring-2 ring-brand/20' : 'border-line/40'}`}>
               <div className="flex items-center justify-between">
@@ -1838,41 +1813,43 @@ const CommitteeDetailForm: React.FC<CommitteeDetailModalProps & { committee: Com
                   </span>
                 </div>
 
-                {/* Preset Chips Box */}
-                <div className="space-y-1.5">
-                  <span className="text-[11px] font-bold text-slate-600 block">
-                    اختر من أعضاء ومراقبي الامتحانات (انقر للاختيار أو الإلغاء):
-                  </span>
-                  {settings.observers.length === 0 && (
-                    <span className="text-[11px] text-slate-500 block">لا توجد أسماء مقترحة بعد؛ يضيفها الأدمن من «إعدادات النظام».</span>
-                  )}
-                  <div className="flex items-center gap-1.5 flex-wrap max-h-36 overflow-y-auto p-2 bg-white rounded-xl border border-line/50">
-                    {settings.observers.map((name) => {
-                      const isAdded = members.includes(name);
-                      return (
-                        <button
-                          key={name}
-                          type="button"
-                          onClick={() => {
-                            if (isAdded) {
-                              setMembers(members.filter((m) => m !== name));
-                            } else {
-                              setMembers([...members, name]);
-                            }
-                          }}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
-                            isAdded
-                              ? 'bg-brand text-white shadow-2xs'
-                              : 'bg-slate-100 hover:bg-emerald-50 text-slate-700 border border-slate-200'
-                          }`}
-                        >
-                          <span>{isAdded ? '✓' : '+'}</span>
-                          <span>{name}</span>
-                        </button>
-                      );
-                    })}
+                {/* Preset Chips Box (collapsible) */}
+                <details className="rounded-xl border border-line/50 bg-white p-2.5">
+                  <summary className="text-[11px] font-bold text-slate-700 cursor-pointer">
+                    اختيار سريع من الأسماء المحفوظة ({settings.observers.length})
+                  </summary>
+                  <div className="mt-2">
+                    {settings.observers.length === 0 && (
+                      <span className="text-[11px] text-slate-500 block">لا توجد أسماء مقترحة بعد؛ يضيفها الأدمن من «إعدادات النظام».</span>
+                    )}
+                    <div className="flex items-center gap-1.5 flex-wrap max-h-36 overflow-y-auto pt-1">
+                      {settings.observers.map((name) => {
+                        const isAdded = members.includes(name);
+                        return (
+                          <button
+                            key={name}
+                            type="button"
+                            onClick={() => {
+                              if (isAdded) {
+                                setMembers(members.filter((m) => m !== name));
+                              } else {
+                                setMembers([...members, name]);
+                              }
+                            }}
+                            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                              isAdded
+                                ? 'bg-brand text-white shadow-2xs'
+                                : 'bg-slate-100 hover:bg-emerald-50 text-slate-700 border border-slate-200'
+                            }`}
+                          >
+                            <span>{isAdded ? '✓' : '+'}</span>
+                            <span>{name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
+                </details>
 
                 {/* Selected Members Chips */}
                 {members.length > 0 && (
@@ -1953,6 +1930,10 @@ const CommitteeDetailForm: React.FC<CommitteeDetailModalProps & { committee: Com
               className="w-full bg-white border border-line rounded-xl p-3 text-xs text-ink outline-none focus:border-brand leading-relaxed"
             />
           </div>
+
+          <CommitteeHistory committeeId={committee.id} />
+            </>
+          )}
         </div>
 
         {/* Footer Actions */}

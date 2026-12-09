@@ -53,6 +53,7 @@ const registerInput = z.object({
   experience: optionalText(2000),
   availability: optionalText(500),
   preferredCommittees: z.array(z.coerce.number().int()).max(100).optional(),
+  canDoCeremony: z.boolean().optional(),
 });
 
 function newRequestCode(): string {

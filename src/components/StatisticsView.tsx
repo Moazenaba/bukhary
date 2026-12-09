@@ -66,13 +66,6 @@ export const StatisticsView: React.FC<StatisticsViewProps> = ({ committees, allC
     currentStageBreakdown[status.key] = (currentStageBreakdown[status.key] || 0) + 1;
   });
 
-  // Group by books
-  const booksCount: Record<string, number> = {};
-  committees.forEach((c) => {
-    const book = c.competitionBook?.trim() || 'متون غير مصنفة';
-    booksCount[book] = (booksCount[book] || 0) + 1;
-  });
-
   const getProgressLabel = (rate: number) => {
     if (rate >= 90) return 'مستوى التقدم: استثنائي - تجاوز التوقعات';
     if (rate >= 75) return 'مستوى التقدم: ممتاز - وفق الخطة المقررة';
@@ -83,59 +76,20 @@ export const StatisticsView: React.FC<StatisticsViewProps> = ({ committees, allC
 
   return (
     <div className="space-y-6 text-right">
-      {/* Top Banner: Periodic Toggle */}
-      <div className="bg-white rounded-2xl p-5 border border-line/50 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-emerald-50 text-emerald-800">
-              <span className="material-symbols-outlined text-2xl">analytics</span>
-            </span>
+      {/* Top Banner */}
+      <div className="bg-white rounded-2xl p-5 border border-line/50 shadow-xs">
+        <div className="flex items-center gap-2">
+          <span className="p-2 rounded-xl bg-emerald-50 text-emerald-800">
+            <span className="material-symbols-outlined text-2xl">analytics</span>
+          </span>
+          <div>
             <h2 className="text-lg sm:text-xl font-bold text-ink">
               لوحة الإحصائيات ونسب الإنجاز الحية
             </h2>
+            <p className="text-xs text-muted mt-0.5">
+              متابعة حية لمعدلات إنجاز وتصحيح لجان مسابقات مسجد البخاري المستخرجة من قاعدة البيانات.
+            </p>
           </div>
-          <p className="text-xs text-muted mt-1">
-            متابعة حية لمعدلات إنجاز وتصحيح لجان مسابقات مسجد البخاري المستخرجة من قاعدة البيانات.
-          </p>
-        </div>
-
-        {/* Period Selector Tabs */}
-        <div className="flex items-center gap-1.5 p-1 bg-canvas border border-line/60 rounded-xl">
-          <button
-            onClick={() => setActivePeriod('week')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-              activePeriod === 'week'
-                ? 'bg-brand text-white shadow-xs'
-                : 'text-ink-soft hover:bg-white'
-            }`}
-          >
-            <span className="material-symbols-outlined text-sm">calendar_view_week</span>
-            <span>بلغت مرحلة المراجعة</span>
-          </button>
-
-          <button
-            onClick={() => setActivePeriod('month')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-              activePeriod === 'month'
-                ? 'bg-brand text-white shadow-xs'
-                : 'text-ink-soft hover:bg-white'
-            }`}
-          >
-            <span className="material-symbols-outlined text-sm">calendar_month</span>
-            <span>أُعلنت نتيجتها</span>
-          </button>
-
-          <button
-            onClick={() => setActivePeriod('year')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-              activePeriod === 'year'
-                ? 'bg-brand text-white shadow-xs'
-                : 'text-ink-soft hover:bg-white'
-            }`}
-          >
-            <span className="material-symbols-outlined text-sm">event_repeat</span>
-            <span>النسبة الإجمالية للموسم</span>
-          </button>
         </div>
       </div>
 
@@ -293,74 +247,37 @@ export const StatisticsView: React.FC<StatisticsViewProps> = ({ committees, allC
         )}
       </div>
 
-      {/* Grid: Stages Distribution & Books Distribution */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Stages Progress Distribution */}
-        <div className="bg-white p-5 rounded-2xl border border-line/50 shadow-xs">
-          <h3 className="font-bold text-base text-ink mb-4">
-            توزيع اللجان حسب المرحلة الحالية
-          </h3>
+      {/* Stages Progress Distribution */}
+      <div className="bg-white p-5 rounded-2xl border border-line/50 shadow-xs">
+        <h3 className="font-bold text-base text-ink mb-4">
+          توزيع اللجان حسب المرحلة الحالية
+        </h3>
 
-          <div className="space-y-3.5">
-            {STAGES_LIST.map((stg) => {
-              const count = currentStageBreakdown[stg.key] || 0;
-              const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {STAGES_LIST.map((stg) => {
+            const count = currentStageBreakdown[stg.key] || 0;
+            const pct = total > 0 ? Math.round((count / total) * 100) : 0;
 
-              return (
-                <div key={stg.key}>
-                  <div className="flex justify-between text-xs font-semibold mb-1">
-                    <span className="flex items-center gap-1.5">
-                      <span>{stg.emoji}</span>
-                      <span>{stg.activeLabel}</span>
-                    </span>
-                    <span className="font-mono text-ink">
-                      {count} لجنة ({pct}%)
-                    </span>
-                  </div>
-                  <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full ${stg.dotColor} rounded-full transition-all duration-300`}
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
+            return (
+              <div key={stg.key}>
+                <div className="flex justify-between text-xs font-semibold mb-1">
+                  <span className="flex items-center gap-1.5">
+                    <span>{stg.emoji}</span>
+                    <span>{stg.activeLabel}</span>
+                  </span>
+                  <span className="font-mono text-ink">
+                    {count} لجنة ({pct}%)
+                  </span>
                 </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Books Distribution */}
-        <div className="bg-white p-5 rounded-2xl border border-line/50 shadow-xs">
-          <h3 className="font-bold text-base text-ink mb-4">
-            توزيع اللجان حسب الكتب المقررة
-          </h3>
-
-          <div className="space-y-3">
-            {Object.entries(booksCount).map(([book, count], idx) => {
-              const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-              return (
-                <div
-                  key={`${book}-${idx}`}
-                  className="p-3 rounded-xl bg-canvas border border-line/40 flex items-center justify-between"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="material-symbols-outlined text-brand text-lg">
-                      auto_stories
-                    </span>
-                    <span className="font-bold text-xs text-ink">{book}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-mono font-bold text-brand">
-                      {count} لجنة
-                    </span>
-                    <span className="text-xs text-muted bg-white px-2 py-0.5 rounded-md border border-line/40">
-                      {pct}%
-                    </span>
-                  </div>
+                <div className="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden">
+                  <div
+                    className={`h-full ${stg.dotColor} rounded-full transition-all duration-300`}
+                    style={{ width: `${pct}%` }}
+                  />
                 </div>
-              );
-            })}
-          </div>
+              </div>
+            );
+          })}
         </div>
       </div>
       <StatsBreakdown committees={committees} allCommittees={allCommittees} courses={courses} currentCourseId={currentCourseId} />

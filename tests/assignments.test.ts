@@ -87,9 +87,10 @@ describe('an exam observer keeps the sheikh role and gains read access on one co
     expect((await t.api().get('/api/exams/paper-obs/file').set(sheikh.auth)).status).toBe(403);
   });
 
-  it("the committee's head assigns; the account and role are untouched, with an audit row and a notification", async () => {
+  it("the manager assigns; heads cannot assign; the account and role are untouched, with an audit row and a notification", async () => {
+    expect((await assign(head.auth, { userId: sheikh.id, committeeId: other.id, task: 'exam', endsOn: day(1) })).status).toBe(403);
     const before = await audits('assignment.create');
-    const res = await assign(head.auth, { userId: sheikh.id, committeeId: other.id, task: 'exam', endsOn: day(1) });
+    const res = await assign(admin.auth, { userId: sheikh.id, committeeId: other.id, task: 'exam', endsOn: day(1) });
     expect(res.status).toBe(201);
     assignmentId = res.body.assignment.id;
     expect(res.body.assignment).toMatchObject({ task: 'exam', status: 'active', userName: expect.any(String), assignedBy: expect.any(String) });
@@ -100,7 +101,7 @@ describe('an exam observer keeps the sheikh role and gains read access on one co
     const inbox = (await t.api().get('/api/notifications').set(sheikh.auth)).body.notifications as any[];
     expect(inbox.some((n) => /المراقبة/.test(n.title))).toBe(true);
     // The same task twice is refused.
-    expect((await assign(head.auth, { userId: sheikh.id, committeeId: other.id, task: 'exam' })).status).toBe(409);
+    expect((await assign(admin.auth, { userId: sheikh.id, committeeId: other.id, task: 'exam' })).status).toBe(409);
   });
 
   it('he now reads the committee he observes and still his own; /auth/me lists the assignment', async () => {
@@ -120,22 +121,21 @@ describe('an exam observer keeps the sheikh role and gains read access on one co
     expect((await t.api().get(`/api/committees/${third.id}`).set(sheikh.auth)).status).toBe(404);
   });
 
-  it("opens the paper of the observed committee's book, with the usual watermark, and no other paper", async () => {
+  it("observers do not get automatic exam access without explicit allow-list", async () => {
     await exam('paper-other', hours(-1), 'كتاب غير مرتبط');
-    const ok = await t.api().get('/api/exams/paper-obs/file').set(sheikh.auth).buffer(true).parse(binary);
-    expect(ok.status).toBe(200);
+    expect((await t.api().get('/api/exams/paper-obs/file').set(sheikh.auth)).status).toBe(403);
     expect((await t.api().get('/api/exams/paper-other/file').set(sheikh.auth)).status).toBe(403);
-    const list = (await t.api().get('/api/exams').set(sheikh.auth)).body.exams as any[];
-    expect(list.map((e) => e.id)).toEqual(['paper-obs']);
-    expect(list[0].canOpen).toBe(true);
+    expect((await t.api().get('/api/exams').set(sheikh.auth)).status).toBe(403);
   });
 
-  it('the exam lock still applies to him before the exam opens', async () => {
+  it('the exam lock still applies when an exam is explicitly allowed before it opens', async () => {
     await exam('paper-future', hours(200));
     await t.pool.query('UPDATE exams SET book = $1 WHERE id = $2;', [book, 'paper-future']);
+    await t.pool.query('UPDATE app_users SET allowed_exam_ids = $1::jsonb WHERE id = $2;', [JSON.stringify(['paper-future']), sheikh.id]);
     const res = await t.api().get('/api/exams/paper-future/file').set(sheikh.auth);
     expect(res.status).toBe(403);
     expect(res.body.code).toBe('exam_not_open_yet');
+    await t.pool.query('UPDATE app_users SET allowed_exam_ids = $1::jsonb WHERE id = $2;', ['[]', sheikh.id]);
     await t.pool.query('DELETE FROM exams WHERE id = $1;', ['paper-future']);
   });
 
@@ -148,10 +148,11 @@ describe('an exam observer keeps the sheikh role and gains read access on one co
     expect((await t.api().get(`/api/assignments/${assignmentId}/observations`).set(strangerHead.auth)).status).toBe(404);
   });
 
-  it('a head of another committee cannot end it; the committee head can, and everything returns to the role', async () => {
+  it('a head cannot end it; a manager can, and everything returns to the role', async () => {
     expect((await t.api().post(`/api/assignments/${assignmentId}/end`).set(strangerHead.auth)).status).toBe(404);
+    expect((await t.api().post(`/api/assignments/${assignmentId}/end`).set(head.auth)).status).toBe(404);
     const before = await audits('assignment.end');
-    const res = await t.api().post(`/api/assignments/${assignmentId}/end`).set(head.auth);
+    const res = await t.api().post(`/api/assignments/${assignmentId}/end`).set(admin.auth);
     expect(res.status).toBe(200);
     expect(res.body.assignment.status).toBe('ended');
     expect(await audits('assignment.end')).toBe(before + 1);
@@ -161,7 +162,7 @@ describe('an exam observer keeps the sheikh role and gains read access on one co
     // The account and the history survive.
     const { rows } = await t.pool.query('SELECT count(*)::int AS n FROM committee_staff WHERE id = $1;', [assignmentId]);
     expect(rows[0].n).toBe(1);
-    expect((await t.api().post(`/api/assignments/${assignmentId}/end`).set(head.auth)).status).toBe(409);
+    expect((await t.api().post(`/api/assignments/${assignmentId}/end`).set(admin.auth)).status).toBe(409);
   });
 
   it('dates no longer end a job: the committee lifecycle does (the dates sent by older apps are accepted)', async () => {

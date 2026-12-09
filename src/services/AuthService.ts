@@ -230,6 +230,7 @@ class AuthServiceClass {
         experience: data.experience,
         availability: data.availability,
         preferredCommittees: data.preferredCommittees,
+        canDoCeremony: data.canDoCeremony,
       },
     });
     return res.requestCode;

@@ -131,16 +131,18 @@ export const CommitteeCard: React.FC<CommitteeCardProps> = ({
 
         {/* Structured Details Card (Clean & Spacious) */}
         <div className="space-y-2.5 bg-slate-50/70 p-3.5 rounded-xl border border-slate-200/70 mb-4 text-xs">
-          {/* Members */}
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-slate-500 font-semibold flex items-center gap-1.5 shrink-0">
-              <span className="material-symbols-outlined text-sm text-slate-400">group</span>
-              <span>الأعضاء:</span>
-            </span>
-            <span className="font-semibold text-slate-800 text-left line-clamp-1">
-              {committee.members.join(' • ')}
-            </span>
-          </div>
+          {/* Members (shown only when present) */}
+          {committee.members.length > 0 && (
+            <div className="flex items-start justify-between gap-2">
+              <span className="text-slate-500 font-semibold flex items-center gap-1.5 shrink-0">
+                <span className="material-symbols-outlined text-sm text-slate-400">group</span>
+                <span>الأعضاء:</span>
+              </span>
+              <span className="font-semibold text-slate-800 text-left line-clamp-1">
+                {committee.members.join(' • ')}
+              </span>
+            </div>
+          )}
 
           {/* Branch */}
           {committee.branch && (

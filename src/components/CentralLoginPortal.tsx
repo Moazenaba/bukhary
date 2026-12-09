@@ -43,6 +43,7 @@ export const CentralLoginPortal: React.FC = () => {
   const [regPreferredCommitteesText, setRegPreferredCommitteesText] = useState('');
   // Everyone joins as a sheikh; an admin sets the final role and committees.
   const regRole: UserRole = 'sheikh';
+  const [regCanDoCeremony, setRegCanDoCeremony] = useState(false);
   const [regPassword, setRegPassword] = useState('');
   const [showRegPassword, setShowRegPassword] = useState(false);
   const [regNotes, setRegNotes] = useState('');
@@ -99,6 +100,7 @@ export const CentralLoginPortal: React.FC = () => {
         experience: regExperience.trim() || undefined,
         availability: regAvailability || undefined,
         preferredCommittees,
+        canDoCeremony: regCanDoCeremony,
         notes: regNotes.trim() || undefined,
       });
       setSubmittedReceipt({ requestCode, name: regName.trim(), phone: regPhone.trim(), role: regRole, quranLevel: regQuranLevel.trim() });
@@ -527,13 +529,36 @@ export const CentralLoginPortal: React.FC = () => {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
                             <span className="block text-xs font-bold text-slate-700 mb-1">
-                              الدور
+                              نوع المشاركة (شيخ)
                             </span>
-                            <div className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-brand">
-                              شيخ
+                            <div className="grid grid-cols-2 gap-2">
+                              <button
+                                type="button"
+                                aria-pressed={!regCanDoCeremony}
+                                onClick={() => setRegCanDoCeremony(false)}
+                                className={`px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition-all ${
+                                  !regCanDoCeremony
+                                    ? 'bg-brand text-white border-brand shadow-xs'
+                                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                                }`}
+                              >
+                                مراقب فقط
+                              </button>
+                              <button
+                                type="button"
+                                aria-pressed={regCanDoCeremony}
+                                onClick={() => setRegCanDoCeremony(true)}
+                                className={`px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition-all ${
+                                  regCanDoCeremony
+                                    ? 'bg-brand text-white border-brand shadow-xs'
+                                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                                }`}
+                              >
+                                مراقب وشيخ حفلة
+                              </button>
                             </div>
-                            <span className="text-xs text-slate-500 block mt-0.5">
-                              تنضم كشيخ، والأدمن هو من يسند إليك اللجان والحفلات أو يجعلك رئيس لجنة.
+                            <span className="text-xs text-slate-500 block mt-1">
+                              جميع مشايخ الحفلات يشاركون كمراقبين أيضاً؛ ويمكن للإدارة تعديل التصنيف بعد الاعتماد.
                             </span>
                           </div>
 

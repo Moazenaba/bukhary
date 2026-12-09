@@ -7,6 +7,7 @@ import { useSettings } from '../data/queries';
 import { ScheduleTask, Committee, AppUser } from '../types';
 import { AuthService } from '../services/AuthService';
 import { AssigneeSelect, CommitteeSelect } from './AssigneeSelect';
+import { NotificationComposer } from './NotificationComposer';
 import { exportCeremoniesToExcel } from '../utils/reportExport';
 import { toast } from './Toasts';
 
@@ -21,6 +22,7 @@ interface DailyAlertsViewProps {
   onNavigateToCalendar: () => void;
   onOpenCommitteeDetails?: (committee: Committee) => void;
   onNavigateToCeremonies?: () => void;
+  onNotificationSent?: () => void;
   onUpdateCommitteeCeremony?: (
     committeeId: string,
     ceremonyInfo: {
@@ -46,6 +48,7 @@ export const DailyAlertsView: React.FC<DailyAlertsViewProps> = ({
   onOpenCommitteeDetails,
   onNavigateToCeremonies,
   onUpdateCommitteeCeremony,
+  onNotificationSent,
 }) => {
   // Current active operational date based on real time
   const primaryTodayISO = todayISO();
@@ -62,6 +65,9 @@ export const DailyAlertsView: React.FC<DailyAlertsViewProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isAddCeremonyModalOpen, setIsAddCeremonyModalOpen] = useState(false);
+  const [showOverdue, setShowOverdue] = useState(false);
+  const [showComposer, setShowComposer] = useState(false);
+  const canSendNotifications = AuthService.can('notifications.create');
 
   // Dedicated Ceremony Modal Form State
   // Ceremonies and task links use committee ids: numbers repeat across courses (WEB-08).
@@ -229,20 +235,44 @@ export const DailyAlertsView: React.FC<DailyAlertsViewProps> = ({
 
   return (
     <div className="space-y-6 animate-fadeIn pb-12">
-      <OverduePanel items={overdue} overdueDays={settings.overdue_days} onOpen={onOpenCommitteeDetails} limit={20} />
       <PageHeader
         icon="notifications_active"
         title="تنبيهات اليوم"
         subtitle={viewMode === 'selected_day' ? formattedSelectedDate : 'كافة المواعيد المجدولة'}
         actions={
           <>
+            {canSendNotifications && (
+              <button
+                type="button"
+                onClick={() => setShowComposer(true)}
+                className={primaryAction}
+              >
+                <span className="material-symbols-outlined text-lg">send</span>
+                <span>إرسال تنبيه</span>
+              </button>
+            )}
+            {overdue.length > 0 && (
+              <button
+                type="button"
+                aria-expanded={showOverdue}
+                onClick={() => setShowOverdue((v) => !v)}
+                className={`min-h-10 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center gap-1.5 ${
+                  showOverdue
+                    ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
+                    : 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100'
+                }`}
+              >
+                <span className="material-symbols-outlined text-base">alarm</span>
+                <span>اللجان المتأخرة ({overdue.length})</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
                 setNewTaskDate(selectedDate);
                 if (canWriteTasks) setIsAddModalOpen(true);
               }}
-              className={primaryAction}
+              className={canSendNotifications ? quietAction : primaryAction}
             >
               <span className="material-symbols-outlined text-lg">add_task</span>
               <span>إضافة عمل</span>
@@ -265,6 +295,10 @@ export const DailyAlertsView: React.FC<DailyAlertsViewProps> = ({
           </>
         }
       />
+
+      {showOverdue && (
+        <OverduePanel items={overdue} overdueDays={settings.overdue_days} onOpen={onOpenCommitteeDetails} limit={20} />
+      )}
 
       {/* Date Switcher & Mode Bar (اختيار اليوم / الاثنين / الثلاثاء / إلخ) */}
       <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
@@ -1044,6 +1078,13 @@ export const DailyAlertsView: React.FC<DailyAlertsViewProps> = ({
             </form>
           </div>
         </div>
+      )}
+      {showComposer && (
+        <NotificationComposer
+          committees={committees}
+          onClose={() => setShowComposer(false)}
+          onSent={() => onNotificationSent?.()}
+        />
       )}
     </div>
   );

@@ -443,6 +443,7 @@ export interface AppUser {
   qualification?: string;           // المؤهل العلمي والتخصص
   experience?: string;              // الخبرات السابقة في لجان المساجد والمسابقات
   availability?: string;            // الفترات والأوقات المتاحة للتفرغ
+  canDoCeremony?: boolean;          // هل الشيخ مصنف كـ «مراقب وشيخ حفلة» (أم مراقب فقط)؟
   preferredCommittees?: number[];   // أرقام اللجان المفضلة
   interviewDate?: string;           // تاريخ ووقت المقابلة الشخصية
   interviewNotes?: string;          // ملاحظات المقابلة الشخصية

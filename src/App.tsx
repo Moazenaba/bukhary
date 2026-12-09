@@ -937,6 +937,7 @@ export default function App() {
               onOpenCommitteeDetails={(c) => setSelectedCommitteeForDetails(c)}
               onNavigateToCeremonies={() => setActiveTab('ceremonies')}
               onUpdateCommitteeCeremony={handleUpdateCommitteeCeremony}
+              onNotificationSent={() => void server.queries.notifications.refetch()}
             />
           )}
 

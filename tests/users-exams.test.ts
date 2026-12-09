@@ -100,7 +100,7 @@ describe('exam files', () => {
     const otherTeacher = await userWithToken(t, { role: 'sheikh', permissions: ['exams_pdf'], allExams: false, allowedExamIds: ['exam-b'] });
     expect((await t.api().get('/api/exams').set(otherTeacher.auth)).body.exams.map((e: any) => e.id)).not.toContain('exam-a');
     expect((await t.api().get('/api/exams/exam-a/file').set(otherTeacher.auth)).status).toBe(403);
-    const other = await userWithToken(t, { role: 'sheikh' });
+    const other = await userWithToken(t, { role: 'sheikh', allExams: false });
     expect((await t.api().get('/api/exams/exam-a/file').set(other.auth)).status).toBe(403);
     const file = await t.api().get('/api/exams/exam-a/file').set(head.auth).buffer(true);
     expect(file.status).toBe(200);

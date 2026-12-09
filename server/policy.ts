@@ -83,8 +83,8 @@ export const ACTIONS = {
   'committees.delete': { roles: ADMIN_ROLES, description: 'حذف لجنة' },
   // A committee owner staffs a committee only with can_assign on it (canStaffCommittee).
   'committees.members': { roles: STAFFERS, committeeScoped: true, description: 'تعيين المراقبين ومشايخ الحفلات وإزالتهم' },
-  'committees.owner': { roles: ADMIN_ROLES, description: 'تعيين شيخ اللجنة' },
-  'committees.delegate': { roles: EXAMS_MANAGER, description: 'إعطاء شيخ اللجنة صلاحية التعيين' },
+  'committees.owner': { roles: EXAMS_MANAGER, description: 'تعيين شيخ اللجنة' },
+  'committees.delegate': { roles: [], description: 'إعطاء شيخ اللجنة صلاحية التعيين (معطّل)' },
   'committees.driver': { roles: EXAMS_MANAGER, description: 'تحديد سائق اللجنة' },
   'committees.ceremony': { roles: EXAMS_MANAGER, description: 'إنشاء الحفلة وتعديل موعدها ومكانها' },
   // Lifecycle steps: each step names who may take it (LIFECYCLE_ACTION).
@@ -123,8 +123,8 @@ export const ACTIONS = {
   'users.delete': { roles: ADMIN_ROLES, description: 'حذف المستخدمين' },
   'users.grant': { roles: ADMIN_ROLES, description: 'تعيين الأدوار والصلاحيات وإسناد اللجان' },
   'users.admins': { superOnly: true, description: 'عرض وإدارة حسابات الأدمن والمشرفين العامين' },
-  'profiles.read': { roles: ADMIN_ROLES, description: 'عرض بروفايلات الصلاحيات' },
-  'profiles.write': { roles: ADMIN_ROLES, description: 'تعديل بروفايلات الصلاحيات والصلاحيات المخصصة' },
+  'profiles.read': { superOnly: true, description: 'عرض بروفايلات الصلاحيات' },
+  'profiles.write': { superOnly: true, description: 'تعديل بروفايلات الصلاحيات والصلاحيات المخصصة' },
   'books.read': { roles: EVERYONE, description: 'عرض الكتب المقررة' },
   'books.write': {
     roles: MANAGERS,
@@ -260,11 +260,9 @@ export const isHeadOn = (user: Principal, committeeId: string): boolean => {
 export const canManageCommittee = (user: Principal, committeeId: string | null | undefined): boolean =>
   Boolean(committeeId) && (!isScopedRole(user.role) || user.allCommittees || isHeadOn(user, committeeId!));
 
-/** May the user staff this committee (observers, ceremony sheikhs): admins, the exams manager, an owner with can_assign. */
-export const canStaffCommittee = (user: Principal, committeeId: string): boolean =>
-  isManagerRole(user.role) ||
-  user.allCommittees ||
-  (user.assignedCommitteeIds.includes(committeeId) && staffOn(user, committeeId).some((j) => j.role === 'owner' && j.canAssign));
+/** May the user staff this committee (observers, ceremony sheikhs): admins and the exams manager only. */
+export const canStaffCommittee = (user: Principal, _committeeId: string): boolean =>
+  isManagerRole(user.role) || user.allCommittees;
 
 /** Committees the user observes through an active assignment (read-only, on top of the role). */
 export const observedCommitteeIds = (user: Pick<Principal, 'observing'>): string[] =>
@@ -309,15 +307,13 @@ export const canViewRole = (actor: Pick<Principal, 'role' | 'permissions'>, targ
 export const seesAllExams = (user: Pick<Principal, 'role' | 'allExams'>) => isAdminRole(user.role) || user.allExams;
 
 /**
- * Everyone else opens only the exams chosen for them (per-user allow-list), whatever the
- * committees' dates or stages.
+ * Everyone else opens only the exams explicitly chosen for them by an admin (per-user allow-list),
+ * whatever the committees' dates or stages. Observers do NOT get automatic exam access.
  */
-export function canAccessExam(user: Principal, examId: string, book?: string | null): boolean {
-  // An observer sent to a committee for its exam opens that book's paper, and only that one.
-  if (observesExamBook(user, book)) return true;
-  if (!isAllowed(user, 'exams.file')) return false;
+export function canAccessExam(user: Principal, examId: string, _book?: string | null): boolean {
   if (seesAllExams(user)) return true;
-  return user.allowedExamIds.includes(examId);
+  if (user.allowedExamIds.includes(examId)) return true;
+  return false;
 }
 
 /** Only system permissions grant anything; custom permission labels are display-only tags. */
@@ -327,6 +323,10 @@ export const isSystemPermission = (p: string): p is (typeof SYSTEM_PERMISSIONS)[
 export function evaluatedPermissions(user: Principal) {
   const actions: Record<string, boolean> = {};
   for (const a of Object.keys(ACTIONS) as Action[]) actions[a] = isAllowed(user, a);
+  if (user.allExams || user.allowedExamIds.length > 0) {
+    actions['exams.read'] = true;
+    actions['exams.file'] = true;
+  }
   const scoped = !seesAllCommittees(user);
   return {
     role: user.role,

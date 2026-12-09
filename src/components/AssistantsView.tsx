@@ -99,8 +99,9 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
       .filter((c) => ids.includes(c.id))
       .map((c) => `#${c.committeeNumber}${c.courseName ? ` (${c.courseName})` : ''}`)
       .join('، ');
-  // Tabs: 'approved' (المعاونون والمستخدمون), 'profiles' (مركز بناء أنظمة الصلاحيات المخصصة), 'requests' (طلبات الانضمام والمقابلات)
-  const [activeTab, setActiveTab] = useState<'approved' | 'profiles' | 'requests'>('approved');
+  // Tabs: 'approved' (المستخدمون), 'requests' (طلبات الانضمام والمقابلات)
+  const [activeTab, setActiveTab] = useState<'approved' | 'requests'>('approved');
+  const [sheikhFilter, setSheikhFilter] = useState<'all' | 'ceremony' | 'observer_only'>('all');
   const [requestsSubFilter, setRequestsSubFilter] = useState<'all' | 'pending' | 'interview' | 'rejected'>('all');
 
   // Modals state
@@ -156,6 +157,7 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
   const [newPassword, setNewPassword] = useState('');
   const [newNotes, setNewNotes] = useState('');
   const [newRole, setNewRole] = useState<UserRole>('sheikh');
+  const [newCanDoCeremony, setNewCanDoCeremony] = useState(false);
   const [newProfileId, setNewProfileId] = useState<string>('');
   const [newPermissions, setNewPermissions] = useState<AssistantPermission[]>([]);
   const [newAssignedCommittees, setNewAssignedCommittees] = useState<string[]>([]);
@@ -189,10 +191,14 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
   const rejectedRequests = users.filter((u) => u.status === 'rejected');
 
   const filteredApproved = approvedUsers.filter((u) => {
+    if (sheikhFilter === 'ceremony' && !(u.role === 'sheikh' && u.canDoCeremony)) return false;
+    if (sheikhFilter === 'observer_only' && !(u.role === 'sheikh' && !u.canDoCeremony)) return false;
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
     return u.name.toLowerCase().includes(q) || u.phone.includes(q) || u.email.toLowerCase().includes(q);
   });
+  const ceremonySheikhsCount = approvedUsers.filter((u) => u.role === 'sheikh' && u.canDoCeremony).length;
+  const observersOnlyCount = approvedUsers.filter((u) => u.role === 'sheikh' && !u.canDoCeremony).length;
 
   const filteredRequests = joinRequests.filter((u) => {
     if (requestsSubFilter === 'pending' && u.status !== 'pending') return false;
@@ -258,10 +264,10 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
     const access: AccessChanges = {};
     if (canGrant) {
       if (approvalRole !== approvingUser.role) access.role = approvalRole;
-      if (approvalProfileId) {
+      if (isSuperAdmin && approvalProfileId) {
         access.profileId = approvalProfileId;
       } else {
-        access.permissions = approvalPermissions;
+        if (isSuperAdmin) access.permissions = approvalPermissions;
         if (approvalAllCommittees) access.allCommitteesAllowed = true;
         else access.assignedCommitteeIds = approvalCommittees;
       }
@@ -316,11 +322,12 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
       phone: newPhone.trim(),
       email: newEmail.trim(),
       role: canGrant ? newRole : 'sheikh',
-      profileId: canGrant && newProfileId ? newProfileId : undefined,
+      canDoCeremony: (!canGrant || newRole === 'sheikh') ? newCanDoCeremony : undefined,
+      profileId: isSuperAdmin && newProfileId ? newProfileId : undefined,
       status: 'approved',
       assignedCommittees: [],
       assignedCommitteeIds: newAssignedCommittees,
-      permissions: canGrant && !newProfileId ? newPermissions : [],
+      permissions: isSuperAdmin && !newProfileId ? newPermissions : [],
       notes: newNotes.trim() || undefined,
     });
     if (!created) return;
@@ -330,6 +337,7 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
     setNewEmail('');
     setNewPassword('');
     setNewNotes('');
+    setNewCanDoCeremony(false);
     setNewPermissions([]);
     setNewProfileId('');
     setNewAssignedCommittees([]);
@@ -355,11 +363,11 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
     if (!editingUser || !editAccess) return;
     const original = users.find((u) => u.id === editingUser.id) ?? editingUser;
     const access: AccessChanges = {};
-    if (editAccess.profileId) {
+    if (isSuperAdmin && editAccess.profileId) {
       access.profileId = editAccess.profileId;
     } else {
       if (canGrant && editAccess.role !== original.role) access.role = editAccess.role;
-      if (canGrant && !sameSet(editAccess.permissions, original.permissions)) access.permissions = editAccess.permissions;
+      if (isSuperAdmin && !sameSet(editAccess.permissions, original.permissions)) access.permissions = editAccess.permissions;
       if (canGrant && editAccess.allCommittees !== Boolean(original.allCommitteesAllowed)) access.allCommitteesAllowed = editAccess.allCommittees;
       if (!editAccess.allCommittees && !sameSet(editAccess.committeeIds, original.assignedCommitteeIds ?? [])) {
         access.assignedCommitteeIds = editAccess.committeeIds;
@@ -393,7 +401,7 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
         icon="badge"
         title="المستخدمون"
         subtitle={`${approvedUsers.length} معتمد${pendingRequests.length > 0 ? ` · ${pendingRequests.length} طلب انضمام جديد` : ''}${
-          isSuperAdmin ? ` · ${superAdminsCount} من 2 سوبر أدمن` : ''
+          isSuperAdmin ? ` · ${superAdminsCount} سوبر أدمن` : ''
         }`}
         actions={
           <>
@@ -404,16 +412,23 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
                 <span>إضافة مستخدم</span>
               </button>
             )}
-            {canGrant && (
-              <button type="button" onClick={handleOpenCreateProfile} className={quietAction}>
-                <span className="material-symbols-outlined text-lg">add_moderator</span>
-                <span>نظام صلاحية جديد</span>
-              </button>
-            )}
           </>
         }
       />
-      {canSeeHeadGrants() && <HeadGrantsAdminPanel committees={committees} />}
+      {canSeeHeadGrants() && (
+        <details className="rounded-2xl border border-slate-200 bg-white shadow-2xs group">
+          <summary className="px-4 py-3 cursor-pointer list-none flex items-center justify-between gap-3 text-sm font-bold text-slate-800 hover:bg-slate-50 rounded-2xl">
+            <span className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-brand text-xl">groups</span>
+              <span>شيخ اللجنة (إسناد الرئاسة المؤقتة للجان)</span>
+            </span>
+            <span className="text-xs text-slate-500 font-semibold group-open:hidden">اضغط للفتح</span>
+          </summary>
+          <div className="px-4 pb-4 pt-1 border-t border-slate-100">
+            <HeadGrantsAdminPanel committees={committees} />
+          </div>
+        </details>
+      )}
 
       {/* Super Admin Alert Notification */}
       {superAdminAlert && (
@@ -430,7 +445,7 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
 
       {/* Main Tabs Navigation Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
-        <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5">
           <button
             onClick={() => setActiveTab('approved')}
             className={`min-h-11 px-2 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 ${
@@ -443,21 +458,6 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
             <span>المستخدمون</span>
             <span className="px-2 py-0.5 rounded-full text-xs bg-white/20 text-white font-mono">
               {approvedUsers.length}
-            </span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('profiles')}
-            className={`min-h-11 px-2 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 ${
-              activeTab === 'profiles'
-                ? 'bg-teal-700 text-white shadow-sm'
-                : 'bg-white text-slate-700 border border-slate-300 hover:bg-teal-50'
-            }`}
-          >
-            <span className="material-symbols-outlined text-base">tune</span>
-            <span>الأنظمة</span>
-            <span className="px-2 py-0.5 rounded-full text-xs bg-teal-200 text-teal-950 font-mono font-bold">
-              {effectiveProfiles.length}
             </span>
           </button>
 
@@ -481,25 +481,54 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
 
         {/* Search */}
         <div className="relative w-full sm:w-64">
-          <span className="absolute inset-y-0 right-3 flex items-center pointer-events-none text-slate-400">
-            <span className="material-symbols-outlined text-base">search</span>
-          </span>
-          <input
-            type="text"
-            placeholder="بحث بالاسم أو الهاتف..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-white border border-slate-300 rounded-xl pr-9 pl-3 py-2 text-xs outline-none focus:border-brand"
-          />
-        </div>
+            <span className="absolute inset-y-0 right-3 flex items-center pointer-events-none text-slate-400">
+              <span className="material-symbols-outlined text-base">search</span>
+            </span>
+            <input
+              type="text"
+              placeholder="بحث بالاسم أو الهاتف..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full bg-white border border-slate-300 rounded-xl pr-9 pl-3 py-2 text-xs outline-none focus:border-brand"
+            />
+          </div>
       </div>
 
       {/* VIEW 1: APPROVED USERS & ROLE ASSIGNMENTS */}
       {activeTab === 'approved' && (
         <div className="space-y-4">
+          {/* Quick filter for ceremony sheikhs vs observers */}
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <button
+              type="button"
+              onClick={() => setSheikhFilter('all')}
+              className={`px-3 py-1.5 rounded-xl border font-bold cursor-pointer ${
+                sheikhFilter === 'all' ? 'bg-brand text-white border-brand' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+              }`}
+            >
+              الكل ({approvedUsers.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setSheikhFilter('ceremony')}
+              className={`px-3 py-1.5 rounded-xl border font-bold cursor-pointer ${
+                sheikhFilter === 'ceremony' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-slate-700 border-slate-300 hover:bg-amber-50'
+              }`}
+            >
+              مشايخ الحفلات ({ceremonySheikhsCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => setSheikhFilter('observer_only')}
+              className={`px-3 py-1.5 rounded-xl border font-bold cursor-pointer ${
+                sheikhFilter === 'observer_only' ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+              }`}
+            >
+              مراقبون فقط ({observersOnlyCount})
+            </button>
+          </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {filteredApproved.map((user) => {
-              const userProfile = effectiveProfiles.find((p) => p.id === user.profileId);
               const assignedLabel = committeeLabel(user.assignedCommitteeIds);
               // Another admin's account is listed for an admin, but only a super admin changes it (server: 403).
               const readOnlyAdmin = user.role === 'admin' && !isSuperAdmin && user.id !== currentUser.id;
@@ -535,10 +564,21 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
                             </span>
                           )}
                         </div>
-                        <div className="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
+                        <div className="flex items-center gap-2 text-xs text-slate-500 mt-0.5 flex-wrap">
                           <span className="font-mono text-emerald-900 font-bold">📞 {user.phone}</span>
                           <span className="text-slate-400">•</span>
                           <span className="text-slate-700 font-semibold">{AuthService.getRoleLabel(user.role)}</span>
+                          {user.role === 'sheikh' && (
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${
+                                user.canDoCeremony
+                                  ? 'bg-amber-50 text-amber-900 border-amber-300'
+                                  : 'bg-slate-100 text-slate-700 border-slate-200'
+                              }`}
+                            >
+                              {user.canDoCeremony ? 'مراقب وشيخ حفلة' : 'مراقب فقط'}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -566,49 +606,36 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
                     </div>
                   </div>
 
-                  {/* Active Permission Profile Badge */}
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div>
-                      <span className="text-slate-500 text-xs block">نظام الصلاحية المطبق:</span>
-                      <strong className="text-teal-900 font-bold">
-                        {user.role === 'super_admin' ? 'كامل الصلاحيات (سوبر أدمن)' : userProfile ? `آخر بروفايل طُبّق: ${userProfile.name}` : 'صلاحيات محددة يدوياً'}
-                      </strong>
-                    </div>
+                  {readOnlyAdmin && (
+                    <p className="text-xs text-slate-500">حساب أدمن: للعرض فقط، يعدّله المشرف العام</p>
+                  )}
 
-                    {readOnlyAdmin && <span className="text-xs text-slate-500">حساب أدمن: للعرض فقط، يعدّله المشرف العام</span>}
-                    {canGrant && !readOnlyAdmin && user.role !== 'super_admin' && (
-                      <button
-                        onClick={() => setAssigningProfileUser(user)}
-                        className="px-3 py-1.5 rounded-lg bg-teal-100 hover:bg-teal-200 text-teal-950 font-bold text-xs cursor-pointer flex items-center gap-1"
-                      >
-                        <span className="material-symbols-outlined text-sm">swap_horiz</span>
-                        <span>تغيير نظام الصلاحية</span>
-                      </button>
-                    )}
-                  </div>
+                  {/* Scopes Summary (for scoped/managerial non-admin roles only) */}
+                  {user.role !== 'super_admin' && user.role !== 'admin' && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                      <div className="p-2.5 rounded-xl bg-white border border-slate-200">
+                        <span className="text-xs text-slate-500 block font-bold">اللجان المسموح بها:</span>
+                        <span className="text-emerald-950 font-semibold mt-0.5 block">
+                          {user.allCommitteesAllowed
+                            ? 'كل اللجان ✓'
+                            : assignedLabel || 'لا توجد لجان مسندة'}
+                        </span>
+                      </div>
 
-                  {/* Scopes Summary (Committees & Exams) */}
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div className="p-2.5 rounded-xl bg-white border border-slate-200">
-                      <span className="text-xs text-slate-500 block font-bold">اللجان المسموح بها:</span>
-                      <span className="text-emerald-950 font-semibold mt-0.5 block">
-                        {user.role === 'super_admin' || user.role === 'admin' || user.allCommitteesAllowed
-                          ? 'كل اللجان ✓'
-                          : assignedLabel || 'لا توجد لجان مسندة'}
-                      </span>
+                      {(user.role === 'committee_head' || user.role === 'exams_manager' || user.allExamsAllowed || (user.allowedExamIds && user.allowedExamIds.length > 0)) && (
+                        <div className="p-2.5 rounded-xl bg-white border border-slate-200">
+                          <span className="text-xs text-slate-500 block font-bold">الامتحانات المصرح بها:</span>
+                          <span className="text-blue-950 font-semibold mt-0.5 block">
+                            {user.allExamsAllowed
+                              ? 'كل الامتحانات ✓'
+                              : user.allowedExamIds && user.allowedExamIds.length > 0
+                              ? `${user.allowedExamIds.length} امتحان محدد`
+                              : 'لا يفتح ملفات الامتحانات'}
+                          </span>
+                        </div>
+                      )}
                     </div>
-
-                    <div className="p-2.5 rounded-xl bg-white border border-slate-200">
-                      <span className="text-xs text-slate-500 block font-bold">الامتحانات المصرح بها:</span>
-                      <span className="text-blue-950 font-semibold mt-0.5 block">
-                        {user.role === 'super_admin' || user.role === 'admin' || user.allExamsAllowed
-                          ? 'كل الامتحانات ✓'
-                          : user.allowedExamIds && user.allowedExamIds.length > 0
-                          ? `${user.allowedExamIds.length} امتحان محدد`
-                          : 'لا يفتح ملفات الامتحانات'}
-                      </span>
-                    </div>
-                  </div>
+                  )}
 
                   {AuthService.can('users.impersonate') &&
                     user.status === 'approved' &&
@@ -632,33 +659,45 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
                       </button>
                     )}
 
+                  {/* Unified Committees, Ceremonies & Extra Assignments for sheikhs and committee heads */}
                   {(user.role === 'sheikh' || user.role === 'committee_head') && (
-                    <UserAssignmentsPanel userId={user.id} roleLabel={AuthService.getRoleLabel(user.role)} />
-                  )}
-
-                  {/* Committees and ceremonies this person is placed on (sheikhs and committee heads) */}
-                  {(user.role === 'sheikh' || user.role === 'committee_head') && (
-                    <div className="p-3 rounded-xl bg-emerald-50/50 border border-emerald-200 text-xs space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
+                    <div className="p-3 rounded-xl bg-emerald-50/50 border border-emerald-200 text-xs space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-bold text-emerald-950">
                           {placed.committees.length} لجنة · {placed.ceremonies.length} حفل
                         </span>
-                        {canPlace && (
-                          <button
-                            type="button"
-                            onClick={() => setAssigningUser(user)}
-                            className="px-3 py-1.5 rounded-lg bg-brand text-white font-bold cursor-pointer flex items-center gap-1"
-                          >
-                            <span className="material-symbols-outlined text-sm">event_available</span>
-                            <span>اللجان والحفلات</span>
-                          </button>
-                        )}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {user.role === 'sheikh' && canEditUser && (
+                            <button
+                              type="button"
+                              onClick={() => void onUpdateAssistantUser({ ...user, canDoCeremony: !user.canDoCeremony })}
+                              className={`px-2.5 py-1.5 rounded-lg font-bold cursor-pointer border text-xs ${
+                                user.canDoCeremony
+                                  ? 'bg-amber-100 text-amber-950 border-amber-300 hover:bg-amber-200'
+                                  : 'bg-white text-slate-700 border-slate-300 hover:bg-amber-50'
+                              }`}
+                            >
+                              {user.canDoCeremony ? '✓ شيخ حفلة ومراقب' : '+ تصنيف كشيخ حفلة'}
+                            </button>
+                          )}
+                          {canPlace && (
+                            <button
+                              type="button"
+                              onClick={() => setAssigningUser(user)}
+                              className="px-3 py-1.5 rounded-lg bg-brand text-white font-bold cursor-pointer flex items-center gap-1"
+                            >
+                              <span className="material-symbols-outlined text-sm">event_available</span>
+                              <span>إدارة اللجان والحفلات</span>
+                            </button>
+                          )}
+                        </div>
                       </div>
                       {placed.ceremonies.length > 0 && (
                         <p className="text-slate-600">
                           الحفلات: {placed.ceremonies.map((c) => `لجنة ${c.committeeNumber}${c.ceremonyDetails?.ceremonyDate ? ` (${c.ceremonyDetails.ceremonyDate})` : ''}`).join('، ')}
                         </p>
                       )}
+                      <UserAssignmentsPanel userId={user.id} roleLabel={AuthService.getRoleLabel(user.role)} />
                     </div>
                   )}
 
@@ -689,144 +728,6 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
                       </button>
                     </div>
                   )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* VIEW 2: PERMISSION PROFILES BUILDER (مركز بناء وتصميم أنظمة الصلاحيات) */}
-      {activeTab === 'profiles' && (
-        <div className="space-y-5">
-          <div className="bg-gradient-to-l from-teal-50 to-teal-50 border-2 border-teal-300 p-5 rounded-3xl space-y-3">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-              <div>
-                <h3 className="font-black text-base text-teal-950 flex items-center gap-2">
-                  <span className="material-symbols-outlined text-teal-700">tune</span>
-                  <span>أنظمة الصلاحيات المخصصة (Permission Profiles Builder)</span>
-                </h3>
-                <p className="text-xs text-teal-900 mt-1 max-w-2xl leading-relaxed">
-                  البروفايل قالب جاهز: عند تطبيقه على مستخدم ينسخ الخادم صلاحياته ولجانه والامتحانات المسموح بها، والخادم هو من يطبقها. تعديل البروفايل لاحقاً لا يغيّر من طُبّق عليهم حتى يُطبَّق مرة أخرى.
-                </p>
-              </div>
-
-              {canGrant && (
-                <button
-                  onClick={handleOpenCreateProfile}
-                  className="px-5 py-2.5 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white font-black text-xs sm:text-sm cursor-pointer shadow-md flex items-center gap-1.5 active:scale-95 transition-all shrink-0"
-                >
-                  <span className="material-symbols-outlined text-base">add_circle</span>
-                  <span>+ إنشاء نظام صلاحية جديد</span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Profiles Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {effectiveProfiles.map((prof) => {
-              const assignedCount = users.filter((u) => u.profileId === prof.id).length;
-
-              return (
-                <div
-                  key={prof.id}
-                  className="bg-white rounded-3xl border-2 border-slate-200 hover:border-teal-300 p-6 shadow-xs hover:shadow-md transition-all space-y-4 text-right flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h4 className="font-black text-base text-slate-900">{prof.name}</h4>
-                          {prof.isDefault && (
-                            <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-xs font-bold">
-                              نظام أساسي
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs text-slate-500 mt-1 leading-relaxed">{prof.description}</p>
-                      </div>
-
-                      <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-teal-100 text-teal-900 border border-teal-200 shrink-0">
-                        {assignedCount} مستخدم
-                      </span>
-                    </div>
-
-                    {/* Profile Details & Scope Matrix */}
-                    <div className="py-3 space-y-2.5 text-xs">
-                      {/* Permissions granted by the profile */}
-                      <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
-                        <span className="text-xs font-bold text-slate-700 block mb-1.5 flex items-center gap-1">
-                          <span className="material-symbols-outlined text-sm text-teal-700">key</span>
-                          <span>الصلاحيات:</span>
-                        </span>
-                        <div className="flex flex-wrap gap-1.5">
-                          {prof.permissions.length === 0 && <span className="text-xs text-slate-400">بدون صلاحيات إضافية</span>}
-                          {prof.permissions.map((pid) => (
-                            <span key={pid} className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-800 text-xs font-bold">
-                              {customPermissions.find((cp) => cp.id === pid)?.label || pid}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Allowed Committees Scope */}
-                      <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
-                        <span className="text-xs font-bold text-slate-700 block mb-1.5 flex items-center gap-1">
-                          <span className="material-symbols-outlined text-sm text-emerald-700">groups</span>
-                          <span>نطاق اللجان الميدانية:</span>
-                        </span>
-                        <span className="text-xs font-semibold text-emerald-950">
-                          {prof.allCommitteesAllowed
-                            ? '✓ كل اللجان في كل الدورات'
-                            : (prof.allowedCommitteeIds ?? []).length > 0
-                            ? `مقتصر على: ${committeeLabel(prof.allowedCommitteeIds)}`
-                            : 'لا توجد لجان محددة'}
-                        </span>
-                      </div>
-
-                      {/* Allowed Exams Scope */}
-                      <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
-                        <span className="text-xs font-bold text-slate-700 block mb-1.5 flex items-center gap-1">
-                          <span className="material-symbols-outlined text-sm text-blue-700">description</span>
-                          <span>نطاق الامتحانات وبنك الأسئلة:</span>
-                        </span>
-                        <span className="text-xs font-semibold text-blue-950">
-                          {prof.allExamsAllowed
-                            ? '✓ مسموح بكافة الامتحانات والنماذج'
-                            : prof.allowedExamIds && prof.allowedExamIds.length > 0
-                            ? `مقتصر على (${prof.allowedExamIds.length}) امتحانات محددة فقط`
-                            : 'لا يفتح ملفات الامتحانات'}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Actions */}
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                    <button
-                      onClick={() => handleOpenEditProfile(prof)}
-                      className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-teal-100 text-slate-800 hover:text-teal-950 font-bold text-xs cursor-pointer flex items-center gap-1 transition-all"
-                    >
-                      <span className="material-symbols-outlined text-sm">edit_note</span>
-                      <span>تعديل هذا النظام</span>
-                    </button>
-
-                    {!prof.isDefault && (
-                      <button
-                        onClick={() => {
-                          if (window.confirm(`هل أنت متأكد من حذف نظام الصلاحية "${prof.name}"؟`)) {
-                            if (onDeleteProfile) onDeleteProfile(prof.id);
-                            else AuthService.deleteProfile(prof.id);
-                          }
-                        }}
-                        className="p-2 rounded-xl text-rose-600 hover:bg-rose-50 cursor-pointer"
-                        title="حذف هذا النظام"
-                      >
-                        <span className="material-symbols-outlined text-base">delete</span>
-                      </button>
-                    )}
-                  </div>
                 </div>
               );
             })}
@@ -995,7 +896,7 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
       )}
 
       {/* CREATE / EDIT PERMISSION PROFILE MODAL (بناء وتصميم الصلاحية المخصصة) */}
-      {isProfileModalOpen && (
+      {isSuperAdmin && isProfileModalOpen && (
         <PermissionProfileModal
           profile={editingProfile}
           committees={committees}
@@ -1008,7 +909,7 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
       )}
 
       {/* ASSIGN PROFILE QUICK MODAL */}
-      {assigningProfileUser && (
+      {isSuperAdmin && assigningProfileUser && (
         <div role="dialog" aria-modal="true" aria-label="نافذة" className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 text-right">
           <div className="bg-white max-w-md w-full rounded-3xl shadow-2xl max-h-[92vh] overflow-y-auto border border-teal-200 p-6 space-y-4 animate-in fade-in">
             <div className="flex items-center justify-between border-b pb-3">
@@ -1067,7 +968,7 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
                   <h3 className="font-black text-sm sm:text-base text-slate-900">
                     اعتماد وتفعيل المتقدم: {approvingUser.name}
                   </h3>
-                  <p className="text-xs text-slate-500">اختر نظام الصلاحية أو حدد الصلاحيات الميدانية</p>
+                  <p className="text-xs text-slate-500">اختر الدور واللجان الميدانية للمتقدم</p>
                 </div>
               </div>
               <button
@@ -1095,23 +996,6 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
                       <p className="mt-1 text-slate-500">طلب المتقدم دور: {AuthService.getRoleLabel(approvingUser.role)}</p>
                     )}
                   </div>
-
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1" htmlFor="approval-profile">تطبيق بروفايل صلاحيات (اختياري):</label>
-                    <select
-                      id="approval-profile"
-                      value={approvalProfileId}
-                      onChange={(e) => setApprovalProfileId(e.target.value)}
-                      className="w-full bg-teal-50 border border-teal-300 rounded-xl px-3 py-2 text-xs font-bold text-teal-950 outline-none"
-                    >
-                      <option value="">بدون بروفايل (حدد أدناه)</option>
-                      {effectiveProfiles.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
                 </>
               ) : (
                 <p className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-700">
@@ -1137,7 +1021,7 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
                     />
                   )}
 
-                  {canGrant && (
+              {isSuperAdmin && (
                     <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-2">
                       <span className="font-bold text-slate-900 block">صلاحيات إضافية (لا شيء محدد افتراضياً):</span>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1470,25 +1354,35 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
                 </div>
               </div>
 
-              {canGrant && (
+              {(!canGrant || newRole === 'sheikh') && (
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">تطبيق بروفايل صلاحيات (اختياري):</label>
-                  <select
-                    value={newProfileId}
-                    onChange={(e) => setNewProfileId(e.target.value)}
-                    className="w-full bg-teal-50 border border-teal-300 rounded-xl px-3 py-2 text-xs font-bold text-teal-950 outline-none"
-                  >
-                    <option value="">بدون بروفايل</option>
-                    {effectiveProfiles.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
+                  <span className="block font-bold text-slate-700 mb-1">تصنيف الشيخ:</span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      aria-pressed={!newCanDoCeremony}
+                      onClick={() => setNewCanDoCeremony(false)}
+                      className={`px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer ${
+                        !newCanDoCeremony ? 'bg-brand text-white border-brand' : 'bg-slate-50 text-slate-700 border-slate-300'
+                      }`}
+                    >
+                      مراقب فقط
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={newCanDoCeremony}
+                      onClick={() => setNewCanDoCeremony(true)}
+                      className={`px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer ${
+                        newCanDoCeremony ? 'bg-brand text-white border-brand' : 'bg-slate-50 text-slate-700 border-slate-300'
+                      }`}
+                    >
+                      مراقب وشيخ حفلة
+                    </button>
+                  </div>
                 </div>
               )}
 
-              {canGrant && !newProfileId && (
+              {isSuperAdmin && !newProfileId && (
                 <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-2">
                   <span className="font-bold text-slate-900 block">الصلاحيات:</span>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1576,44 +1470,53 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
                 </div>
               </div>
 
+              {(editAccess?.role === 'sheikh' || (!editAccess && editingUser.role === 'sheikh')) && (
+                <div>
+                  <span className="block font-bold text-slate-700 mb-1">تصنيف الشيخ:</span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      aria-pressed={!editingUser.canDoCeremony}
+                      onClick={() => setEditingUser({ ...editingUser, canDoCeremony: false })}
+                      className={`px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer ${
+                        !editingUser.canDoCeremony ? 'bg-brand text-white border-brand' : 'bg-slate-50 text-slate-700 border-slate-300'
+                      }`}
+                    >
+                      مراقب فقط
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={Boolean(editingUser.canDoCeremony)}
+                      onClick={() => setEditingUser({ ...editingUser, canDoCeremony: true })}
+                      className={`px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer ${
+                        editingUser.canDoCeremony ? 'bg-brand text-white border-brand' : 'bg-slate-50 text-slate-700 border-slate-300'
+                      }`}
+                    >
+                      مراقب وشيخ حفلة
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {editAccess && editingUser.id !== currentUser.id && editingUser.role !== 'super_admin' && (
                 <>
                   {canGrant && (
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block font-bold text-slate-700 mb-1" htmlFor="edit-role">الدور في المنظومة</label>
-                        <select
-                          id="edit-role"
-                          value={editAccess.role}
-                          disabled={Boolean(editAccess.profileId)}
-                          onChange={(e) => setEditAccess({ ...editAccess, role: e.target.value as UserRole })}
-                          className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-brand outline-none"
-                        >
-                          <RoleOptions />
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block font-bold text-slate-700 mb-1" htmlFor="edit-profile">تطبيق بروفايل</label>
-                        <select
-                          id="edit-profile"
-                          value={editAccess.profileId}
-                          onChange={(e) => setEditAccess({ ...editAccess, profileId: e.target.value })}
-                          className="w-full bg-teal-50 border border-teal-300 rounded-xl px-3 py-2 text-xs font-bold text-teal-950 outline-none"
-                        >
-                          <option value="">بدون (تعديل يدوي أدناه)</option>
-                          {effectiveProfiles.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.name}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1" htmlFor="edit-role">الدور في المنظومة</label>
+                      <select
+                        id="edit-role"
+                        value={editAccess.role}
+                        onChange={(e) => setEditAccess({ ...editAccess, role: e.target.value as UserRole })}
+                        className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-brand outline-none"
+                      >
+                        <RoleOptions />
+                      </select>
                     </div>
                   )}
 
                   {!editAccess.profileId && (
                     <>
-                      {canGrant && (
+              {isSuperAdmin && (
                         <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-2">
                           <span className="font-bold text-slate-900 block">الصلاحيات:</span>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1655,9 +1558,14 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
                         />
                       )}
 
-                      {/* Which exams this person opens: committee heads, and anyone given «الامتحانات ونماذج الـ PDF». */}
-                      {canGrant && (editAccess.role === 'committee_head' || editAccess.permissions.includes('exams_pdf')) && (
-                        <div className="space-y-2">
+                      {/* Which exams this person opens: committee heads, manual grant for sheikhs, or exams_pdf holders. */}
+                      {canGrant && (editAccess.role === 'sheikh' || editAccess.role === 'committee_head' || editAccess.permissions.includes('exams_pdf')) && (
+                        <div className="space-y-2 p-3 rounded-xl bg-amber-50/60 border border-amber-200">
+                          {editAccess.role === 'sheikh' && (
+                            <p className="text-[11px] font-bold text-amber-900">
+                              إذن استثنائي طارئ: الشيخ لا يرى ورق الامتحان تلقائياً، ولا يُمنح له إلا يدوياً من هنا عند الحاجة.
+                            </p>
+                          )}
                           <label className="flex items-center gap-2 font-bold cursor-pointer text-slate-800">
                             <input type="checkbox" checked={editAccess.allExams} onChange={(e) => setEditAccess({ ...editAccess, allExams: e.target.checked })} />
                             <span>يفتح كل ملفات الامتحانات</span>
