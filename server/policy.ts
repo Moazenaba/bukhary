@@ -81,8 +81,8 @@ export const ACTIONS = {
   'committees.create': { roles: ADMIN_ROLES, description: 'إضافة لجنة' },
   'committees.update': { roles: ADMIN_ROLES, committeeScoped: true, description: 'تعديل بيانات اللجنة' },
   'committees.delete': { roles: ADMIN_ROLES, description: 'حذف لجنة' },
-  // A committee owner staffs a committee only with can_assign on it (canStaffCommittee).
-  'committees.members': { roles: STAFFERS, committeeScoped: true, description: 'تعيين المراقبين ومشايخ الحفلات وإزالتهم' },
+  // Staffing and activation are the administration's: admin, super admin and the exams manager only.
+  'committees.members': { roles: EXAMS_MANAGER, committeeScoped: true, description: 'تعيين المراقبين ومشايخ الحفلات وإزالتهم' },
   'committees.owner': { roles: EXAMS_MANAGER, description: 'تعيين شيخ اللجنة' },
   'committees.delegate': { roles: [], description: 'إعطاء شيخ اللجنة صلاحية التعيين (معطّل)' },
   'committees.driver': { roles: EXAMS_MANAGER, description: 'تحديد سائق اللجنة' },
@@ -111,8 +111,7 @@ export const ACTIONS = {
   'exams.write': { roles: MANAGERS, anyPermission: ['exams_pdf'], description: 'إضافة وتعديل الامتحانات ورفع الملفات' },
   'exams.delete': { roles: ADMIN_ROLES, description: 'حذف الامتحانات' },
   'exams.file': { roles: EVERYONE, anyPermission: ['exams_pdf'], grantedToRoles: HEADS, description: 'تنزيل ملف أسئلة الامتحان' },
-  // Who may give or end an extra «مراقب» assignment on a committee: admins anywhere, a head only on their own.
-  'assignments.manage': { roles: STAFFERS, committeeScoped: true, description: 'تكليف شيخ بمراقبة امتحان أو متابعة حفل في لجنة وإنهاء التكليف' },
+  'assignments.manage': { roles: EXAMS_MANAGER, committeeScoped: true, description: 'تكليف شيخ بمراقبة امتحان أو متابعة حفل في لجنة وإنهاء التكليف' },
   'tasks.read': { roles: EVERYONE, description: 'عرض المهام (الشيخ يرى مهامه ومهام لجانه فقط)' },
   // «الجدول الزمني» decides it for committee heads (migration 019 kept it for existing heads).
   'tasks.write': { roles: MANAGERS, anyPermission: ['calendar_schedule'], description: 'إضافة وتعديل المهام' },
