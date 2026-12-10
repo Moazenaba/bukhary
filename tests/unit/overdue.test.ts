@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Committee } from '../../src/types';
 import { overdueCommittees } from '../../src/utils/overdue';
 
-const KEYS = ['registration', 'exam', 'scoring', 'aggregation', 'review', 'sheet', 'accreditation', 'announcement', 'ceremony'];
+const KEYS = ['registration', 'exam', 'scoring', 'aggregation', 'review', 'sheet', 'accreditation', 'announcement', 'filling', 'ceremony'];
 /** First `n` stages done, the last of them on `at`. */
 const c = (id: string, n: number, at: string, over: Partial<Committee> = {}): Committee => ({
   id, committeeNumber: Number(id.replace(/\D/g, '')) || 1, committeeName: id, members: [], branch: '', competitionBook: '', generalNotes: '',
@@ -41,7 +41,7 @@ describe('late committees', () => {
   });
 
   it('the ceremony is late only after its own date', () => {
-    const waiting = (date?: string) => c('c1', 8, '2026-10-01', date ? { ceremonyDetails: { ceremonyDate: date } as any } : {});
+    const waiting = (date?: string) => c('c1', 9, '2026-10-01', date ? { ceremonyDetails: { ceremonyDate: date } as any } : {});
     expect(late([waiting('2026-11-20')])).toEqual([]);
     expect(late([waiting('2026-11-11')])[0]).toMatchObject({ stage: 'ceremony', days: 2 });
     // The calendar task's date wins over the stored detail.
@@ -49,7 +49,7 @@ describe('late committees', () => {
   });
 
   it('a finished committee is never late; one item per committee, most late first', () => {
-    const list = late([c('c1', 9, '2026-01-01'), c('c2', 2, '2026-11-09'), c('c3', 2, '2026-10-01')]);
+    const list = late([c('c1', 10, '2026-01-01'), c('c2', 2, '2026-11-09'), c('c3', 2, '2026-10-01')]);
     expect(list.map((x) => x.committee.id)).toEqual(['c3', 'c2']);
   });
 });

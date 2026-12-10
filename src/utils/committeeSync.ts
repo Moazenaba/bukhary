@@ -11,6 +11,7 @@ export function isCommitteeDelivered(c: Committee): boolean {
     c.stages.sheet?.completed ||
     c.stages.accreditation?.completed ||
     c.stages.announcement?.completed ||
+    c.stages.filling?.completed ||
     c.stages.ceremony?.completed
   );
 }
@@ -23,6 +24,7 @@ export function isCommitteeCorrected(c: Committee): boolean {
     c.stages.sheet?.completed ||
     c.stages.accreditation?.completed ||
     c.stages.announcement?.completed ||
+    c.stages.filling?.completed ||
     c.stages.ceremony?.completed
   );
 }
@@ -33,6 +35,7 @@ export function isCommitteeReviewed(c: Committee): boolean {
     c.stages.sheet?.completed ||
     c.stages.accreditation?.completed ||
     c.stages.announcement?.completed ||
+    c.stages.filling?.completed ||
     c.stages.ceremony?.completed
   );
 }
@@ -40,6 +43,7 @@ export function isCommitteeReviewed(c: Committee): boolean {
 export function isCommitteeAnnounced(c: Committee): boolean {
   return Boolean(
     c.stages.announcement?.completed ||
+    c.stages.filling?.completed ||
     c.stages.ceremony?.completed
   );
 }

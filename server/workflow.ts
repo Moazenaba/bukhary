@@ -17,6 +17,7 @@ export const STAGE_ACTION: Record<StageKey, Action> = {
   sheet: 'committees.finalize',
   accreditation: 'committees.finalize',
   announcement: 'committees.finalize',
+  filling: 'committees.finalize',
   ceremony: 'committees.finalize',
 };
 

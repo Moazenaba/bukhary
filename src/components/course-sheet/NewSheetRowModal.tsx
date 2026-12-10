@@ -57,6 +57,7 @@ export const NewSheetRowModal: React.FC<{
         sheet: { completed: false },
         accreditation: { completed: false },
         announcement: { completed: newRowAnnounced },
+        filling: { completed: newRowCeremony },
         ceremony: { completed: newRowCeremony },
       },
       createdDate: todayISO(now),

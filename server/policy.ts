@@ -101,7 +101,7 @@ export const ACTIONS = {
   'committees.finalize': {
     roles: ADMIN_ROLES,
     committeeScoped: true,
-    description: 'كتابة الكشف والاعتماد وإعلان النتيجة والحفل ودعوة الشيوخ للحفل',
+    description: 'كتابة الكشف والاعتماد وإعلان النتيجة والتعبئة والحفل ودعوة الشيوخ للحفل',
   },
   'courses.read': { roles: EVERYONE, description: 'عرض الدورات' },
   'courses.write': { roles: MANAGERS, anyPermission: ['manage_courses'], description: 'إضافة وتعديل وحذف الدورات' },

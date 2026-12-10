@@ -141,6 +141,7 @@ export const AddCommitteeModal: React.FC<AddCommitteeModalProps> = ({
     const isInitialSheet = initialStage === 'sheet';
     const isInitialAccreditation = initialStage === 'accreditation';
     const isInitialAnnouncement = initialStage === 'announcement';
+    const isInitialFilling = initialStage === 'filling';
     const isInitialCeremony = initialStage === 'ceremony';
 
     const newCommittee: Committee = {
@@ -165,6 +166,7 @@ export const AddCommitteeModal: React.FC<AddCommitteeModalProps> = ({
             isInitialSheet ||
             isInitialAccreditation ||
             isInitialAnnouncement ||
+            isInitialFilling ||
             isInitialCeremony,
           completedAt:
             isInitialAggregation ||
@@ -172,6 +174,7 @@ export const AddCommitteeModal: React.FC<AddCommitteeModalProps> = ({
             isInitialSheet ||
             isInitialAccreditation ||
             isInitialAnnouncement ||
+            isInitialFilling ||
             isInitialCeremony
               ? currentFormattedTime
               : undefined,
@@ -182,12 +185,14 @@ export const AddCommitteeModal: React.FC<AddCommitteeModalProps> = ({
             isInitialSheet ||
             isInitialAccreditation ||
             isInitialAnnouncement ||
+            isInitialFilling ||
             isInitialCeremony,
           completedAt:
             isInitialReview ||
             isInitialSheet ||
             isInitialAccreditation ||
             isInitialAnnouncement ||
+            isInitialFilling ||
             isInitialCeremony
               ? currentFormattedTime
               : undefined,
@@ -197,11 +202,13 @@ export const AddCommitteeModal: React.FC<AddCommitteeModalProps> = ({
             isInitialSheet ||
             isInitialAccreditation ||
             isInitialAnnouncement ||
+            isInitialFilling ||
             isInitialCeremony,
           completedAt:
             isInitialSheet ||
             isInitialAccreditation ||
             isInitialAnnouncement ||
+            isInitialFilling ||
             isInitialCeremony
               ? currentFormattedTime
               : undefined,
@@ -210,26 +217,32 @@ export const AddCommitteeModal: React.FC<AddCommitteeModalProps> = ({
           completed:
             isInitialAccreditation ||
             isInitialAnnouncement ||
+            isInitialFilling ||
             isInitialCeremony,
           completedAt:
             isInitialAccreditation ||
             isInitialAnnouncement ||
+            isInitialFilling ||
             isInitialCeremony
               ? currentFormattedTime
               : undefined,
         },
         accreditation: {
-          completed: isInitialAnnouncement || isInitialCeremony,
+          completed: isInitialAnnouncement || isInitialFilling || isInitialCeremony,
           completedAt:
-            isInitialAnnouncement || isInitialCeremony
+            isInitialAnnouncement || isInitialFilling || isInitialCeremony
               ? currentFormattedTime
               : undefined,
         },
         announcement: {
+          completed: isInitialFilling || isInitialCeremony,
+          completedAt: isInitialFilling || isInitialCeremony ? currentFormattedTime : undefined,
+        },
+        filling: {
           completed: isInitialCeremony,
           completedAt: isInitialCeremony ? currentFormattedTime : undefined,
         },
-        // «في انتظار الحفل»: everything up to the announcement is done; the ceremony itself is
+        // «في انتظار الحفل»: everything up to the filling is done; the ceremony itself is
         // recorded later, on or after its day (the server refuses it before).
         ceremony: { completed: false },
       },
@@ -613,7 +626,8 @@ export const AddCommitteeModal: React.FC<AddCommitteeModalProps> = ({
                 <option value="review">🟡 تم التجميع</option>
                 <option value="sheet">🟣 تمت المراجعة</option>
                 <option value="announcement">📜 تم الاعتماد</option>
-                <option value="ceremony">🎉 تم إعلان النتيجة (في انتظار الحفل)</option>
+                <option value="filling">📢 تم إعلان النتيجة (في انتظار التعبئة)</option>
+                <option value="ceremony">📦 تمت التعبئة (في انتظار الحفل)</option>
               </select>
             </div>
           </div>

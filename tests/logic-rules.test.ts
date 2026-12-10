@@ -11,7 +11,7 @@ const save = (overrides: Record<string, unknown> = {}) =>
   t.api().post('/api/committees').set(admin.auth).send(committeeBody({ committeeNumber: n++, ...overrides }));
 const act = (id: string, action: object) => t.api().post(`/api/committees/${id}/actions`).set(admin.auth).send({ action });
 const ALL_DONE = Object.fromEntries(
-  ['registration', 'exam', 'scoring', 'aggregation', 'review', 'sheet', 'accreditation', 'announcement'].map((k) => [k, { completed: true }])
+  ['registration', 'exam', 'scoring', 'aggregation', 'review', 'sheet', 'accreditation', 'announcement', 'filling'].map((k) => [k, { completed: true }])
 );
 const cairoDay = (offsetDays: number) => {
   const d = new Date(Date.now() + offsetDays * 86_400_000);

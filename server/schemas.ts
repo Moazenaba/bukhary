@@ -32,6 +32,7 @@ export const STAGE_KEYS = [
   'sheet',
   'accreditation',
   'announcement',
+  'filling',
   'ceremony',
 ] as const;
 export type StageKey = (typeof STAGE_KEYS)[number];

@@ -28,7 +28,7 @@ function submitWith(stage: string) {
 }
 
 describe('add committee form', () => {
-  const options = ['exam', 'scoring', 'aggregation', 'review', 'sheet', 'announcement', 'ceremony'];
+  const options = ['exam', 'scoring', 'aggregation', 'review', 'sheet', 'announcement', 'filling', 'ceremony'];
 
   it.each(options)('start stage «%s» produces stages without gaps, and that stage is not yet done', (stage) => {
     const onAdd = submitWith(stage);

@@ -58,7 +58,7 @@ describe('the ceremony done through the committee action ends the grant and its 
   it('POST /committees/:id/actions completeStage ceremony removes «شيخ اللجنة» on that committee', async () => {
     const c3 = (await t.api().post('/api/committees').set(admin.auth).send(committeeBody({ committeeNumber: 43 }))).body.committee;
     // Every stage before the ceremony is done (the order rule), so the ceremony can be completed.
-    await t.pool.query(`UPDATE committees SET stages = (SELECT jsonb_object_agg(k, '{"completed": true}'::jsonb) FROM unnest(ARRAY['registration','exam','scoring','aggregation','review','sheet','accreditation','announcement']) k) WHERE id = $1;`, [c3.id]);
+    await t.pool.query(`UPDATE committees SET stages = (SELECT jsonb_object_agg(k, '{"completed": true}'::jsonb) FROM unnest(ARRAY['registration','exam','scoring','aggregation','review','sheet','accreditation','announcement','filling']) k) WHERE id = $1;`, [c3.id]);
     const holder = await userWithToken(t, { role: 'sheikh', committeeIds: [] });
     const g = await t.api().post('/api/grants').set(admin.auth).send({ userId: holder.id, committeeIds: [c3.id], startsOn: day(-1), endsOn: day(5) });
     expect(g.status).toBe(201);
