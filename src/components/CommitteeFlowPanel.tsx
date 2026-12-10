@@ -287,7 +287,7 @@ export const CommitteeFlowPanel: React.FC<{ committee: Committee; onChanged?: (c
         <LifecycleBar current={lifecycle} />
         {lifecycle === 'draft' && <p className="text-muted">اللجنة غير مفعّلة: لا يراها أحد غير الإدارة، ولن تصل التنبيهات للأعضاء قبل التفعيل.</p>}
         {at > 0 && at < lifecycleIndex('active') && (
-          <p className="text-muted">تنبيهات الأعضاء محبوسة حتى يفعّل مدير الحفلات والامتحانات اللجنة.</p>
+          <p className="text-muted">تنبيهات الأعضاء محبوسة لحد ما اللجنة تتفعّل.</p>
         )}
         {error && <p role="alert" className="text-rose-700 font-semibold">{error}</p>}
       </section>

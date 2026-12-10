@@ -77,7 +77,7 @@ export const CommitteePicker: React.FC<CommitteePickerProps> = ({ committees, se
       </div>
       {anyHeldSelected && (
         <p role="note" className="text-[11px] text-amber-800">
-          اللجان المكتوب جنبها «لم تُفعّل» تظهر للشخص ويصله تنبيهها لما مدير الحفلات والامتحانات يفعّلها.
+          اللجان المكتوب جنبها «لم تُفعّل» تظهر للشخص ويصله تنبيهها أول ما تتفعّل.
         </p>
       )}
     </fieldset>
