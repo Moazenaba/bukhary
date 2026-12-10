@@ -5,6 +5,7 @@ import { AuditLogEntry, DataService } from '../services/DataService';
 import { AuthService } from '../services/AuthService';
 import { errorMessage } from '../services/api';
 import { TableScroll } from './ui/TableScroll';
+import { ClientLogsView } from './ClientLogsView';
 
 const PAGE = 100;
 
@@ -25,8 +26,35 @@ function when(iso: string) {
   return Number.isNaN(ms) ? iso : new Date(ms).toLocaleString('ar', { dateStyle: 'medium', timeStyle: 'medium' });
 }
 
-/** Read-only audit trail for super admins and auditors (WEB-12): who did what, when. */
+/** The log screen: the audit trail, and for the super admin also the apps' error log. */
 export const AuditLogView: React.FC = () => {
+  const [view, setView] = useState<'audit' | 'errors'>('audit');
+  const canErrors = AuthService.can('logs.read');
+  return (
+    <div className="space-y-4">
+      {canErrors && (
+        <div role="tablist" aria-label="نوع السجل" className="flex gap-2">
+          {([['audit', 'سجل العمليات'], ['errors', 'سجل الأخطاء']] as const).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={view === k}
+              onClick={() => setView(k)}
+              className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer border ${view === k ? 'bg-brand text-white border-brand' : 'bg-white text-ink border-line hover:bg-canvas'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {view === 'errors' && canErrors ? <ClientLogsView /> : <AuditTrail />}
+    </div>
+  );
+};
+
+/** Read-only audit trail for super admins and auditors (WEB-12): who did what, when. */
+const AuditTrail: React.FC = () => {
   const [entity, setEntity] = useState('');
   const [impersonatedOnly, setImpersonatedOnly] = useState(false);
   const query = useInfiniteQuery({

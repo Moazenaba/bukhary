@@ -1,4 +1,5 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
+import { reportClient } from '../../services/clientLog';
 
 interface Props {
   children: ReactNode;
@@ -22,6 +23,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('Uncaught error caught by ErrorBoundary:', error, errorInfo);
+    reportClient('crash', 'render', `${error.message}\n${error.stack ?? ''}\n${errorInfo.componentStack ?? ''}`.slice(0, 4000), { page: location.hash });
   }
 
   public render() {

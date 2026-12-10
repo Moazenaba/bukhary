@@ -27,6 +27,7 @@ import { summerRowsRouter } from './routes/summerRows.ts';
 import { tasksRouter } from './routes/tasks.ts';
 import { usersRouter } from './routes/users.ts';
 import { devicesRouter } from './routes/devices.ts';
+import { monitorRouter } from './routes/monitor.ts';
 import { configurePush } from './push.ts';
 
 /** Builds the API. Static files / Vite are attached by the entry point (server.ts). */
@@ -114,6 +115,7 @@ export function createApp(config: AppConfig, pool: Pool) {
   app.use('/api/database', authed, databaseRouter(pool));
   app.use('/api/extract-table', authed, ocrRouter(config));
   app.use('/api/sync', authed, syncRouter(pool));
+  app.use('/api/monitor', authed, monitorRouter(pool));
   app.use('/api/settings', authed, systemSettingsRouter(pool));
 
   // Unknown API routes get JSON, never the SPA's index.html.
