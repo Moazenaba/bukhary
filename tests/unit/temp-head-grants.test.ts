@@ -26,8 +26,9 @@ describe('temporary head grants', () => {
     expect(isCommitteeInScope(sheikh(), 'c2')).toBe(false);
   });
 
-  it('a grant gives the head actions on the granted committee only', () => {
-    expect(isAllowed(granted, 'committees.update')).toBe(true);
+  it('a grant puts the granted committee in scope, without the stage forms (those are the administration\'s)', () => {
+    expect(isAllowed(granted, 'committees.update')).toBe(false);
+    expect(isAllowed(granted, 'committees.scoring')).toBe(false);
     // Staffing is not a head's right any more: only an owner given can_assign (docs/PLAN_ROLES_AND_FLOW.md).
     expect(isAllowed(granted, 'committees.members')).toBe(false);
     expect(isCommitteeInScope(granted, 'c2')).toBe(true);

@@ -139,12 +139,14 @@ describe('an exam observer keeps the sheikh role and gains read access on one co
     await t.pool.query('DELETE FROM exams WHERE id = $1;', ['paper-future']);
   });
 
-  it('writes a note on the assignment; only he and the committee managers read it', async () => {
+  it('writes a note on the assignment; only he and the administration read it', async () => {
     expect((await t.api().post(`/api/assignments/${assignmentId}/observations`).set(sheikh.auth).send({ note: '' })).status).toBe(400);
     expect((await t.api().post(`/api/assignments/${assignmentId}/observations`).set(sheikh.auth).send({ note: 'الأمور منضبطة' })).status).toBe(201);
     expect((await t.api().post(`/api/assignments/${assignmentId}/observations`).set(strangerHead.auth).send({ note: 'x' })).status).toBe(403);
-    const asHead = await t.api().get(`/api/assignments/${assignmentId}/observations`).set(head.auth);
-    expect(asHead.body.observations.map((o: any) => o.note)).toEqual(['الأمور منضبطة']);
+    const asAdmin = await t.api().get(`/api/assignments/${assignmentId}/observations`).set(admin.auth);
+    expect(asAdmin.body.observations.map((o: any) => o.note)).toEqual(['الأمور منضبطة']);
+    // Staffing and its notes are the administration's: the committee's head does not manage them.
+    expect((await t.api().get(`/api/assignments/${assignmentId}/observations`).set(head.auth)).status).not.toBe(200);
     expect((await t.api().get(`/api/assignments/${assignmentId}/observations`).set(strangerHead.auth)).status).toBe(404);
   });
 
@@ -186,11 +188,12 @@ describe('a ceremony assignment', () => {
 });
 
 describe('listing', () => {
-  it('a head sees assignments on his committee only; people see their own', async () => {
+  it('people see their own assignments; a committee head does not manage the committee\'s', async () => {
     const mineList = (await t.api().get('/api/assignments').set(sheikh.auth)).body.assignments as any[];
     expect(mineList.every((a) => a.userId === sheikh.id)).toBe(true);
     expect((await t.api().get(`/api/assignments?committeeId=${other.id}`).set(strangerHead.auth)).status).toBe(403);
-    const onOther = (await t.api().get(`/api/assignments?committeeId=${other.id}`).set(head.auth)).body.assignments as any[];
-    expect(onOther.length).toBeGreaterThan(0);
+    expect((await t.api().get(`/api/assignments?committeeId=${other.id}`).set(head.auth)).status).toBe(403);
+    const asAdmin = (await t.api().get(`/api/assignments?committeeId=${other.id}`).set(admin.auth)).body.assignments as any[];
+    expect(asAdmin.length).toBeGreaterThan(0);
   });
 });

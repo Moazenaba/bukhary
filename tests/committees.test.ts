@@ -79,7 +79,7 @@ describe('stage updates', () => {
 
   it('stamps reception and approval with the logged-in user, ignoring names sent by the client', async () => {
     const c = await createCommittee({ committeeNumber: 12 });
-    const asst = await userWithToken(t, { role: 'committee_head', assigned: [12], name: 'المعاون الحقيقي' });
+    const asst = await userWithToken(t, { role: 'admin', name: 'المعاون الحقيقي' });
     const res = await t.api().patch(`/api/committees/${c.id}`).set(asst.auth)
       .send({ receivedByAssistant: { assistantName: 'شخص آخر', notes: 'تم' }, stages: { registration: { completed: true } } });
     expect(res.status).toBe(200);
@@ -113,13 +113,12 @@ describe('authorization', () => {
     expect(create.status).toBe(403);
   });
 
-  it('committee heads manage only their assigned committees', async () => {
+  it('committee heads change no stage, not even on their own committee (the stages are the administration\'s)', async () => {
     const mine = await createCommittee({ committeeNumber: 30 });
     const other = await createCommittee({ committeeNumber: 31 });
     const head = await userWithToken(t, { role: 'committee_head', permissions: ['manage_committees'], assigned: [30] });
-    const ok = await t.api().patch(`/api/committees/${mine.id}`).set(head.auth).send({ stages: { registration: { completed: true } } });
-    expect(ok.status).toBe(200);
-    // The accreditation (and so the ceremony after it) is the admin's step.
+    const own = await t.api().patch(`/api/committees/${mine.id}`).set(head.auth).send({ stages: { registration: { completed: true } } });
+    expect(own.status).toBe(403);
     const accredit = await t.api().patch(`/api/committees/${mine.id}`).set(head.auth).send({ stages: { ceremony: { completed: true } } });
     expect(accredit.status).toBe(403);
     const del = await t.api().delete(`/api/committees/${other.id}`).set(head.auth);
@@ -138,7 +137,7 @@ describe('authorization', () => {
     expect((await t.api().get('/api/exams').set(sheikh.auth)).status).toBe(403);
   });
 
-  it('committee heads score only their committees; sheikhs never score', async () => {
+  it('only the administration records scores: heads and sheikhs never do', async () => {
     const c = await createCommittee({ committeeNumber: 61 });
     const scoped = await userWithToken(t, { role: 'committee_head', name: 'رئيس' });
     const denied = await t.api().post('/api/scoring').set(scoped.auth)
@@ -149,14 +148,14 @@ describe('authorization', () => {
       .send({ id: 's0', committeeId: c.id, studentName: 'طالب', questionNumber: 1, score: 8, maxScore: 10 });
     expect(notSheikh.status).toBe(403);
     const assigned = await userWithToken(t, { role: 'committee_head', committeeIds: [c.id] });
-    const ok = await t.api().post('/api/scoring').set(assigned.auth)
+    const own = await t.api().post('/api/scoring').set(assigned.auth)
       .send({ id: 's0', committeeId: c.id, studentName: 'طالب', questionNumber: 1, score: 8, maxScore: 10 });
-    expect(ok.status).toBe(200);
+    expect(own.status).toBe(403);
   });
 
-  it('heads with all committees record scores, scorer name comes from the token', async () => {
+  it('an admin records scores, scorer name comes from the token', async () => {
     const c = await createCommittee({ committeeNumber: 60 });
-    const teacher = await userWithToken(t, { role: 'committee_head', name: 'المعلم', allCommittees: true });
+    const teacher = await userWithToken(t, { role: 'admin', name: 'المعلم' });
     const res = await t.api().post('/api/scoring').set(teacher.auth)
       .send({ id: 's1', committeeId: c.id, studentName: 'طالب', questionNumber: 1, score: 8, maxScore: 10 });
     expect(res.status).toBe(200);

@@ -53,7 +53,7 @@ describe('committee actions endpoint', () => {
   it('web and Android reception give the same state', async () => {
     const a = await committee({ committeeNumber: 1 });
     const b = await committee({ committeeNumber: 2 });
-    const asst = await userWithToken(t, { role: 'committee_head', committeeIds: [a.id, b.id] });
+    const asst = await userWithToken(t, { role: 'admin' });
     const ra = await act(a.id, asst.auth, { type: 'receive', notes: 'web' });
     const rb = await act(b.id, asst.auth, { type: 'receive', notes: 'android' });
     expect(ra.status).toBe(200);
@@ -70,8 +70,10 @@ describe('committee actions endpoint', () => {
     const sheikh = await userWithToken(t, { role: 'sheikh', committeeIds: [c.id] });
     expect((await act(c.id, sheikh.auth, { type: 'completeStage', stage: 'registration' })).status).toBe(403);
     const head = await userWithToken(t, { role: 'committee_head', committeeIds: [c.id] });
-    expect((await act(c.id, head.auth, { type: 'completeStage', stage: 'registration' })).status).toBe(200);
-    expect((await act(c.id, head.auth, { type: 'completeStage', stage: 'exam' })).status).toBe(200);
+    // A committee head only sees the stages: completing them is the administration's.
+    expect((await act(c.id, head.auth, { type: 'completeStage', stage: 'registration' })).status).toBe(403);
+    expect((await act(c.id, admin.auth, { type: 'completeStage', stage: 'registration' })).status).toBe(200);
+    expect((await act(c.id, admin.auth, { type: 'completeStage', stage: 'exam' })).status).toBe(200);
   });
 
   it('scheduling a ceremony keeps exactly one calendar task, and moving it updates that task (WEB-08)', async () => {
