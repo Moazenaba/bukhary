@@ -22,6 +22,8 @@ function submitWith(stage: string) {
   const select = Array.from(container.querySelectorAll('select')).find((s) => s.querySelector('option[value="exam"]'))!;
   fireEvent.change(select, { target: { value: stage } });
   fireEvent.submit(container.querySelector('form')!);
+  // Counts left empty: a warning first, and «تمام» saves them as 0.
+  fireEvent.click(screen.getByRole('button', { name: 'تمام، سجّله صفر' }));
   return onAdd;
 }
 
@@ -41,6 +43,20 @@ describe('add committee form', () => {
   it('the «waiting for the ceremony» start does not claim the ceremony was held', () => {
     const c = submitWith('ceremony').mock.calls[0][0];
     expect(calculateCurrentStage(c.stages).label).not.toBe('تم الحفل');
+  });
+
+  it('empty student counts warn first; «تمام» saves them as 0, and filled ones are kept', () => {
+    const onAdd = vi.fn();
+    const { container } = render(
+      <AddCommitteeModal isOpen onClose={() => {}} onAddCommittee={onAdd} nextCommitteeNumber={7} savedBooks={['كتاب']} courses={[course]} defaultCourseId="crs" />
+    );
+    fireEvent.change(screen.getByRole('textbox', { name: 'اسم اللجنة' }), { target: { value: 'لجنة تجربة' } });
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'عدد طلاب الشفوي' }), { target: { value: '12' } });
+    fireEvent.submit(container.querySelector('form')!);
+    expect(onAdd).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert').textContent).toContain('التحريري');
+    fireEvent.click(screen.getByRole('button', { name: 'تمام، سجّله صفر' }));
+    expect(onAdd.mock.calls[0][0]).toMatchObject({ oralStudentsCount: 12, writtenStudentsCount: 0, studentsCount: 12 });
   });
 
   it('options are listed in the real stage order', () => {

@@ -55,6 +55,19 @@ describe('committee writes', () => {
   });
 });
 
+describe('oral and written students', () => {
+  it('keeps both counts, and the total is their sum (a missing one is 0)', async () => {
+    const c = await createCommittee({ committeeNumber: 171, oralStudentsCount: 12, writtenStudentsCount: 0 });
+    expect(c).toMatchObject({ oralStudentsCount: 12, writtenStudentsCount: 0, studentsCount: 12 });
+    const res = await t.api().post('/api/committees').set(admin.auth).send(committeeBody({ id: c.id, committeeNumber: 171, writtenStudentsCount: 5, expectedUpdatedAt: c.updatedAt }));
+    expect(res.status).toBeLessThan(300);
+    expect(res.body.committee).toMatchObject({ oralStudentsCount: 0, writtenStudentsCount: 5, studentsCount: 5 });
+    // A save without the two (an older app) keeps them as they were.
+    const old = await t.api().post('/api/committees').set(admin.auth).send(committeeBody({ id: c.id, committeeNumber: 171, studentsCount: 5, expectedUpdatedAt: res.body.committee.updatedAt }));
+    expect(old.body.committee).toMatchObject({ oralStudentsCount: 0, writtenStudentsCount: 5 });
+  });
+});
+
 describe('stage updates', () => {
   it('merges stages per key so parallel updates do not overwrite each other', async () => {
     const c = await createCommittee({ committeeNumber: 10 });

@@ -204,6 +204,8 @@ export interface Committee {
   /** يُرسل عند الإنشاء فقط: شيخ اللجنة الذي يحدده الأدمن. */
   ownerUserId?: string | null;
   studentsCount?: number;        // عدد الطلاب في اللجنة
+  oralStudentsCount?: number;    // عدد طلاب الشفوي
+  writtenStudentsCount?: number; // عدد طلاب التحريري
   isWomenCommittee?: boolean;    // اختيار لجنة نسائية أو لا (true: نسائية / false: رجال)
 
   stages: Record<StageKey, CommitteeStageRecord>;

@@ -63,6 +63,9 @@ const committeeInput = z.object({
   /** The day the committee sits its exam (YYYY-MM-DD). */
   examDate: dateOnly.optional(),
   studentsCount: nonNegativeInt.default(0),
+  /** Students sitting the oral exam and the written one; when either is sent, the total is their sum. */
+  oralStudentsCount: nonNegativeInt.nullish(),
+  writtenStudentsCount: nonNegativeInt.nullish(),
   isWomenCommittee: z.boolean().default(false),
   excelUrl: optionalText(2000),
   stages: stagesPartial.optional(),
@@ -111,6 +114,8 @@ export function committeeFromRow(r: any) {
     sheikhCountry: r.sheikh_country ?? undefined,
     examDate: r.exam_date ? (r.exam_date instanceof Date ? isoDay(r.exam_date) : String(r.exam_date).slice(0, 10)) : undefined,
     studentsCount: r.students_count ?? 0,
+    oralStudentsCount: typeof r.data?.oralStudentsCount === 'number' ? r.data.oralStudentsCount : undefined,
+    writtenStudentsCount: typeof r.data?.writtenStudentsCount === 'number' ? r.data.writtenStudentsCount : undefined,
     isWomenCommittee: Boolean(r.is_women_committee),
     excelUrl: r.stages?.sheet?.excelUrl ?? r.data?.excelUrl ?? undefined,
     stages: { ...emptyStages(), ...(r.stages ?? {}) },
@@ -314,7 +319,16 @@ async function upsertCommittee(db: Queryable, req: Request, c: CommitteeInput, e
   if (sheetExcel !== null && sheetExcel !== undefined) {
     stages.sheet = { ...(stages.sheet ?? { completed: false }), excelUrl: sheetExcel };
   }
-  const committeeData = { ...(existing?.data ?? {}), ...(sheetExcel ? { excelUrl: sheetExcel } : {}) };
+  // Oral and written counts (sent by the create form): kept with the committee, and their sum is the total.
+  const split = c.oralStudentsCount != null || c.writtenStudentsCount != null;
+  const oral = split ? (c.oralStudentsCount ?? 0) : existing?.data?.oralStudentsCount;
+  const written = split ? (c.writtenStudentsCount ?? 0) : existing?.data?.writtenStudentsCount;
+  const studentsCount = split ? (oral ?? 0) + (written ?? 0) : c.studentsCount;
+  const committeeData = {
+    ...(existing?.data ?? {}),
+    ...(sheetExcel ? { excelUrl: sheetExcel } : {}),
+    ...(split ? { oralStudentsCount: oral, writtenStudentsCount: written } : {}),
+  };
   const { rows } = await db.query(
     `INSERT INTO committees (
        id, committee_number, committee_name, association_name, members, branch, competition_book,
@@ -338,7 +352,7 @@ async function upsertCommittee(db: Queryable, req: Request, c: CommitteeInput, e
     [
       c.id, c.committeeNumber, c.committeeName, c.associationName, JSON.stringify(c.members), c.branch,
       c.competitionBook, c.generalNotes, c.courseId, name, c.sheikhName, c.sheikhPhone, c.sheikhCountry,
-      c.studentsCount, c.isWomenCommittee, JSON.stringify(stages),
+      studentsCount, c.isWomenCommittee, JSON.stringify(stages),
       JSON.stringify(c.scoringDetails ?? existing?.scoring_details ?? {}),
       JSON.stringify(c.aggregationDetails ?? existing?.aggregation_details ?? {}),
       JSON.stringify(
