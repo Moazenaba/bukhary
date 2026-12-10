@@ -1,8 +1,8 @@
 {
-  "versionCode": 45,
-  "versionName": "1.1.45",
-  "apk": "app/Bukhari-1.1.45.apk",
-  "sha256": "c143d281a4a63250881f5dc46f031baabd73709e20ee01cb6113a5c50ba9f7af",
-  "size": 3807870,
-  "notes": ""
+  "versionCode": 46,
+  "versionName": "1.1.46",
+  "apk": "app/Bukhari-1.1.46.apk",
+  "sha256": "434117ed40c4cf8611ee248a78cb8b3d02ae8a0164264771f12999a9a83c01d4",
+  "size": 3840638,
+  "notes": "نقطة حالة الاتصال، تذكيرات الامتحان والحفل، حجم الخط، السحب للتحديث، فلاتر جديدة، إتمام جماعي للأدمن، تراجع بعد «تم»"
 }
