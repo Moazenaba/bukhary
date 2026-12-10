@@ -1,8 +1,8 @@
 {
-  "versionCode": 44,
-  "versionName": "1.1.44",
-  "apk": "app/Bukhari-1.1.44.apk",
-  "sha256": "4e46d885a4e382f2a7e39d3bbb8acb239f4aaf065f3f7742cb5cb9bad5b22ff5",
+  "versionCode": 45,
+  "versionName": "1.1.45",
+  "apk": "app/Bukhari-1.1.45.apk",
+  "sha256": "c143d281a4a63250881f5dc46f031baabd73709e20ee01cb6113a5c50ba9f7af",
   "size": 3807870,
-  "notes": "إصلاح التحديث (التوقيع الصحيح، من غير حذف التطبيق)، إضافة مستخدم من التطبيق بقت شغالة، الشيخ يقدر يكون شيخ حفلة كمان، واختفاء دور المشرف العام من القوائم."
+  "notes": ""
 }
