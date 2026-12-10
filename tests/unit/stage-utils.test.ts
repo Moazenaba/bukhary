@@ -28,7 +28,8 @@ describe('current stage of a committee', () => {
     [prefix(6), 'sheet', 'تمت كتابة الكشف'],
     [prefix(7), 'accreditation', 'تم الاعتماد'],
     [prefix(8), 'announcement', 'تم إعلان النتيجة'],
-    [prefix(9), 'ceremony', 'تم الحفل'],
+    [prefix(9), 'filling', 'تمت التعبئة'],
+    [prefix(10), 'ceremony', 'تم الحفل'],
   ])('mask %i → %s «%s»', (mask, key, label) => {
     const s = calculateCurrentStage(stagesFrom(mask));
     expect(s.key).toBe(key);

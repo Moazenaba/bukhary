@@ -7,7 +7,8 @@ export type StageKey =
   | 'sheet'          // 6. كتابة الكشف
   | 'accreditation'  // 7. الاعتمادية (بعد كتابة الكشف)
   | 'announcement'   // 8. إعلان النتيجة
-  | 'ceremony';      // 9. الحفل
+  | 'filling'        // 9. التعبئة
+  | 'ceremony';      // 10. الحفل
 
 export interface StageMeta {
   key: StageKey;
@@ -92,6 +93,15 @@ export const STAGES_LIST: StageMeta[] = [
     colorClass: 'text-cyan-700 bg-cyan-50 border-cyan-200',
     badgeClass: 'bg-cyan-50 text-cyan-700 border-cyan-200',
     dotColor: 'bg-cyan-500',
+  },
+  {
+    key: 'filling',
+    label: 'التعبئة',
+    activeLabel: 'تمت التعبئة',
+    emoji: '📦',
+    colorClass: 'text-amber-800 bg-amber-50 border-amber-200',
+    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+    dotColor: 'bg-amber-500',
   },
   {
     key: 'ceremony',

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Committee, ScheduleTask } from '../../src/types';
 import { ceremonyStatusPdfTable, sheetRowsPdfTable } from '../../src/utils/reportExport';
 
-const KEYS = ['registration', 'exam', 'scoring', 'aggregation', 'review', 'sheet', 'accreditation', 'announcement', 'ceremony'];
+const KEYS = ['registration', 'exam', 'scoring', 'aggregation', 'review', 'sheet', 'accreditation', 'announcement', 'filling', 'ceremony'];
 const stages = (n: number) => Object.fromEntries(KEYS.map((k, i) => [k, { completed: i < n }])) as any;
 const c = (n: number, done: number, over: Partial<Committee> = {}): Committee => ({
   id: `c${n}`, committeeNumber: n, committeeName: `لجنة ${n}`, members: [], branch: 'فرع', competitionBook: 'كتاب', generalNotes: '',
@@ -11,9 +11,9 @@ const c = (n: number, done: number, over: Partial<Committee> = {}): Committee =>
 
 describe('«لم يتم الحفل» / «تم الحفل» report', () => {
   const committees = [
-    c(3, 9, { sheikhName: 'شيخ 3', sheikhCountry: 'مسجد 3', ceremonyDetails: { ceremonyDate: '2026-11-05', ceremonyPlace: 'القاعة', honoredStudentsCount: 25, attendingSheikhs: ['أ', 'ب'] } as any }),
+    c(3, 10, { sheikhName: 'شيخ 3', sheikhCountry: 'مسجد 3', ceremonyDetails: { ceremonyDate: '2026-11-05', ceremonyPlace: 'القاعة', honoredStudentsCount: 25, attendingSheikhs: ['أ', 'ب'] } as any }),
     c(1, 1, { sheikhName: 'شيخ 1' }),
-    c(2, 8, { sheikhName: 'شيخ 2', ceremonyDetails: { ceremonyDate: '2026-11-20' } as any }),
+    c(2, 9, { sheikhName: 'شيخ 2', ceremonyDetails: { ceremonyDate: '2026-11-20' } as any }),
   ];
   const tasks: ScheduleTask[] = [{ id: 'task-ceremony-c2', committeeId: 'c2', type: 'ceremony', date: '2026-11-21', time: '8 م', title: '', priority: 'high', completed: false } as any];
 

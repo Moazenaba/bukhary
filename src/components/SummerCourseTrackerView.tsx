@@ -480,6 +480,7 @@ export const SummerCourseTrackerView: React.FC<SummerCourseTrackerViewProps> = (
         sheet: { completed: false },
         accreditation: { completed: false },
         announcement: { completed: false },
+        filling: { completed: false },
         ceremony: { completed: false },
       },
       createdDate: todayISO(now),

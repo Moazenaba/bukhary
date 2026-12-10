@@ -8,7 +8,7 @@ import { csvCell } from '../../src/utils/csv';
 
 const stages = (done: string[]) =>
   Object.fromEntries(
-    ['registration', 'exam', 'scoring', 'aggregation', 'review', 'sheet', 'accreditation', 'announcement', 'ceremony'].map((k) => [
+    ['registration', 'exam', 'scoring', 'aggregation', 'review', 'sheet', 'accreditation', 'announcement', 'filling', 'ceremony'].map((k) => [
       k,
       { completed: done.includes(k) },
     ])

@@ -27,5 +27,6 @@
   "026_impersonation_and_batches.sql": "91237f8f20c227e59ae4232aae404c0ba1a8a9ab46bdec44205a5e1d4d1f768c",
   "027_notification_indexes.sql": "777534f07c66dcd7e7a9a798123367ce908a5e8aa6dbee230d5dd00aff9dfe53",
   "028_staff_backfill.sql": "21ba81cf051250ede0736df87413f8a73fe8d9c69841360417b56b0c1a1748a9",
-  "029_monitoring.sql": "30cee2283367c5826975253fcde09316ad06ba6105d44310a39bab6284fd19a1"
+  "029_monitoring.sql": "30cee2283367c5826975253fcde09316ad06ba6105d44310a39bab6284fd19a1",
+  "030_filling_stage.sql": "22f1ee3135affdee3e3fec9113380ef79b24b56439527b6f31023f521998136c"
 }

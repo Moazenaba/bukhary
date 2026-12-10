@@ -9,6 +9,7 @@
     "sheet",
     "accreditation",
     "announcement",
+    "filling",
     "ceremony"
   ],
   "stageStates": [
@@ -111,6 +112,22 @@
         "sheet",
         "accreditation",
         "announcement",
+        "filling"
+      ],
+      "key": "filling",
+      "label": "تمت التعبئة"
+    },
+    {
+      "completed": [
+        "registration",
+        "exam",
+        "scoring",
+        "aggregation",
+        "review",
+        "sheet",
+        "accreditation",
+        "announcement",
+        "filling",
         "ceremony"
       ],
       "key": "ceremony",
