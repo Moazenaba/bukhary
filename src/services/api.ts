@@ -11,6 +11,8 @@ const LEGACY_ACCESS_KEY = 'bukhari_access_token';
 const LEGACY_REFRESH_KEY = 'bukhari_refresh_token';
 const REFRESH_LOCK = 'bukhari-refresh';
 
+import { reportClient, setLogToken } from './clientLog';
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -31,6 +33,7 @@ export function onSessionExpired(listener: Listener): () => void {
 }
 
 let accessToken: string | null = null;
+setLogToken(() => accessToken);
 
 function readLegacy(key: string): string | null {
   try {
@@ -156,7 +159,14 @@ export async function apiResponse(path: string, opts: RequestOptions = {}): Prom
     tokens.clear();
     expiredListeners.forEach((l) => l());
   }
-  if (!res.ok) throw await toError(res);
+  if (!res.ok) {
+    const err = await toError(res);
+    // Server faults and edit conflicts go to the log (refusals and bad input are the user's, not faults).
+    if (!path.startsWith('/monitor') && (res.status >= 500 || res.status === 409)) {
+      reportClient(res.status === 409 ? 'warn' : 'error', res.status === 409 ? 'conflict' : 'api', `HTTP ${res.status} ${opts.method ?? 'GET'} ${path.split('?')[0]}: ${err.message}`, { status: res.status, code: err.code });
+    }
+    throw err;
+  }
   return res;
 }
 

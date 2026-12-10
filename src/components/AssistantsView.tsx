@@ -18,6 +18,7 @@ import { AuthService, type AccessChanges } from '../services/AuthService';
 import { PersonAssignmentsModal, assignmentsOf } from './StaffAssignment';
 import { CommitteePicker } from './CommitteePicker';
 import { PermissionProfileModal } from './users/PermissionProfileModal';
+import { PresenceLine, usePresence } from './PresenceLine';
 
 /** «شيخ» and «شيخ لجنة» are both field accounts: either may also be a ceremony sheikh (canDoCeremony). */
 const isFieldRole = (role?: string) => role === 'sheikh' || role === 'committee_head';
@@ -186,6 +187,7 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
   const effectiveExams: ExamItem[] = exams ?? [];
 
   // Filtering
+  const presence = usePresence();
   const isSuperAdmin = currentUser.role === 'super_admin';
   const superAdminsCount = users.filter((u) => u.role === 'super_admin').length;
   const approvedUsers = users.filter((u) => u.status === 'approved');
@@ -584,6 +586,7 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
                             </span>
                           )}
                         </div>
+                        {presence.allowed && <PresenceLine userId={user.id} presence={presence.byUser.get(user.id)} />}
                       </div>
                     </div>
 

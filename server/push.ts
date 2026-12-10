@@ -26,6 +26,11 @@ export interface PushMessage {
   data?: Record<string, unknown>;
   /** The notification row (one recipient), so a tap can open that very notice. */
   notificationId?: string | null;
+  /**
+   * Data only (no tray notification from Android itself): the app always receives it, even in the background,
+   * shows it, and can answer (the notification test).
+   */
+  dataOnly?: boolean;
 }
 
 /**
@@ -155,20 +160,23 @@ async function deliver(message: PushMessage) {
           body: JSON.stringify({
             message: {
               token,
-              notification: { title: message.title, body: message.description || undefined },
+              ...(message.dataOnly ? {} : { notification: { title: message.title, body: message.description || undefined } }),
               data: {
                 type: message.type ?? 'info',
                 committeeId: message.committeeId ?? '',
                 kind: String(message.data?.kind ?? ''),
                 notificationId: message.notificationId ?? '',
+                ...(message.dataOnly ? { title: message.title, body: message.description, testId: String(message.data?.testId ?? '') } : {}),
               },
-              android: {
-                priority: message.type === 'urgent' ? 'HIGH' : 'NORMAL',
-                ttl: PUSH_TTL,
-                notification: message.type === 'urgent'
-                  ? { channel_id: PUSH_CHANNEL.urgent, sound: 'default' }
-                  : { channel_id: PUSH_CHANNEL.general },
-              },
+              android: message.dataOnly
+                ? { priority: 'HIGH', ttl: PUSH_TTL }
+                : {
+                    priority: message.type === 'urgent' ? 'HIGH' : 'NORMAL',
+                    ttl: PUSH_TTL,
+                    notification: message.type === 'urgent'
+                      ? { channel_id: PUSH_CHANNEL.urgent, sound: 'default' }
+                      : { channel_id: PUSH_CHANNEL.general },
+                  },
             },
           }),
         });

@@ -15,8 +15,10 @@ import './assets/icons/icons.css';
 import './index.css';
 import { installA11yEnhancer } from './utils/a11yEnhancer';
 import { applyRememberedFont } from './utils/fonts';
+import { installClientLog } from './services/clientLog';
 
 installA11yEnhancer();
+installClientLog();
 applyRememberedFont();
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false } } });
