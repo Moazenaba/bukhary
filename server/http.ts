@@ -68,9 +68,11 @@ export function errorHandler(err: any, req: Request, res: Response, _next: NextF
   if (err instanceof ZodError) {
     const errors = err.issues.map((i) => ({ path: i.path.join('.'), message: i.message }));
     res.locals.error = { message: 'invalid input', errors };
+    // A rule written in Arabic (e.g. «كلمة المرور يجب ألا تقل عن 8 أحرف») is the message people see; a generic one otherwise.
+    const said = errors.find((e) => /[\u0600-\u06FF]/.test(e.message))?.message;
     return res.status(400).json({
       success: false,
-      message: 'البيانات المرسلة غير صحيحة',
+      message: said ?? 'البيانات المرسلة غير صحيحة',
       errors,
       requestId: reqId,
     });
