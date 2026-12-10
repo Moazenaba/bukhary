@@ -79,7 +79,7 @@ const c1 = (await api('POST', '/committees', { ...base, id: `e2e-c1-${RUN}`, com
 const c2 = (await api('POST', '/committees', { ...base, id: `e2e-c2-${RUN}`, committeeNumber: 2, committeeName: 'لجنة 2', sheikhName: 'محمد كريم', competitionBook: 'العقيدة' })).committee;
 await api('POST', `/committees/${c1.id}/actions`, { action: { type: 'scheduleCeremony', ceremonyDate: today, ceremonyPlace: 'القاعة الكبرى' } });
 // Committee 1 reaches the ceremony stage (everything before it done), committee 2 waits for its exam.
-for (const stage of ['registration', 'exam', 'scoring', 'aggregation', 'review', 'sheet', 'accreditation', 'announcement']) {
+for (const stage of ['registration', 'exam', 'scoring', 'aggregation', 'review', 'sheet', 'accreditation', 'announcement', 'filling']) {
   await api('POST', `/committees/${c1.id}/actions`, { action: { type: 'completeStage', stage } });
 }
 await api('POST', `/committees/${c2.id}/actions`, { action: { type: 'completeStage', stage: 'registration' } });
