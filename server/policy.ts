@@ -259,8 +259,7 @@ export const canManageCommittee = (user: Principal, committeeId: string | null |
   Boolean(committeeId) && (!isScopedRole(user.role) || user.allCommittees || isHeadOn(user, committeeId!));
 
 /** May the user staff this committee (observers, ceremony sheikhs): admins and the exams manager only. */
-export const canStaffCommittee = (user: Principal, _committeeId: string): boolean =>
-  isManagerRole(user.role) || user.allCommittees;
+export const canStaffCommittee = (user: Principal, _committeeId: string): boolean => isManagerRole(user.role);
 
 /** Committees the user observes through an active assignment (read-only, on top of the role). */
 export const observedCommitteeIds = (user: Pick<Principal, 'observing'>): string[] =>
