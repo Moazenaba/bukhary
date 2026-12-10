@@ -142,7 +142,7 @@ export const ACTIONS = {
   'stats.read': { roles: [...MANAGERS, 'exams_manager'], anyPermission: ['progress_stats'], description: 'الإحصائيات' },
   'database.admin': { superOnly: true, description: 'حالة قاعدة البيانات' },
   'logs.read': { superOnly: true, description: 'سجل أخطاء التطبيق والموقع' },
-  'people.presence': { roles: EXAMS_MANAGER, description: 'آخر ظهور ونسخة التطبيق وحالة الإشعارات لكل شخص، وإشعار التجربة' },
+  'people.presence': { roles: ADMIN_ROLES, description: 'آخر ظهور ونسخة التطبيق وحالة الإشعارات لكل شخص، وإشعار التجربة' },
   'database.backup': { roles: ADMIN_ROLES, description: 'تنزيل نسخة احتياطية كاملة من قاعدة البيانات' },
   'ocr.use': { roles: MANAGERS, anyPermission: ['database_sheets'], description: 'استخراج جدول من صورة' },
 } satisfies Record<string, ActionRule>;

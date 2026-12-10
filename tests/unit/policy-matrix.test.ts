@@ -62,7 +62,7 @@ const EXPECTED: Record<Action, [0 | 1, 0 | 1, 0 | 1, 0 | 1, 0 | 1, 0 | 1]> = {
   'stats.read':           [1, 0, 1, 0, 0, 1],
   'database.admin':       [0, 0, 0, 0, 0, 0],
   'logs.read':            [0, 0, 0, 0, 0, 0],
-  'people.presence':      [1, 0, 0, 0, 0, 1],
+  'people.presence':      [1, 0, 0, 0, 0, 0],
   'database.backup':      [1, 0, 0, 0, 0, 0],
   'ocr.use':              [1, 0, 1, 0, 0, 0],
 };
