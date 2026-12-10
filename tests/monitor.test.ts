@@ -42,18 +42,19 @@ describe('ping and presence', () => {
     expect((await t.api().get('/api/sync/state').set(sheikh.auth)).body.version).toBe(before);
   });
 
-  it('admins and the exams manager read presence; a sheikh does not', async () => {
-    const res = await t.api().get('/api/monitor/presence').set(manager.auth);
+  it('admins read presence; the exams manager and a sheikh do not', async () => {
+    const res = await t.api().get('/api/monitor/presence').set(sa.auth);
     expect(res.status).toBe(200);
     expect(res.body.presence.find((p: any) => p.userId === sheikh.id)).toMatchObject({ appVersion: '1.1.46', platform: 'android' });
     expect((await t.api().get('/api/monitor/presence').set(admin.auth)).status).toBe(200);
+    expect((await t.api().get('/api/monitor/presence').set(manager.auth)).status).toBe(403);
     expect((await t.api().get('/api/monitor/presence').set(sheikh.auth)).status).toBe(403);
   });
 });
 
 describe('test notification', () => {
   it('is recorded as sent, and as received when the phone answers', async () => {
-    const res = await t.api().post(`/api/monitor/test-push/${sheikh.id}`).set(manager.auth);
+    const res = await t.api().post(`/api/monitor/test-push/${sheikh.id}`).set(admin.auth);
     expect(res.status).toBe(200);
     expect(res.body.sent).toBe(false); // no push service and no phone in tests: says why
     expect(res.body.reason).toBeTruthy();
@@ -64,6 +65,7 @@ describe('test notification', () => {
     await t.api().post('/api/monitor/test-ack').set(sheikh.auth).send({ testId });
     expect((await t.pool.query('SELECT test_ack_at FROM user_presence WHERE user_id = $1;', [sheikh.id])).rows[0].test_ack_at).not.toBeNull();
     expect((await t.api().post(`/api/monitor/test-push/${admin.id}`).set(sheikh.auth)).status).toBe(403);
+    expect((await t.api().post(`/api/monitor/test-push/${sheikh.id}`).set(manager.auth)).status).toBe(403);
   });
 });
 
