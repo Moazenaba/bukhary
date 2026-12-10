@@ -77,7 +77,7 @@ export const STAGES_LIST: StageMeta[] = [
   },
   {
     key: 'accreditation',
-    label: 'الاعتمادية',
+    label: 'الاعتماد',
     activeLabel: 'تم الاعتماد',
     emoji: '📜',
     colorClass: 'text-emerald-800 bg-emerald-50 border-emerald-300',
@@ -290,7 +290,7 @@ export const SYSTEM_ROLES: RoleDefinition[] = [
   },
   {
     role: 'exams_manager',
-    title: 'مدير إدارة الحفلات والامتحانات',
+    title: 'مدير الحفلات والامتحانات',
     shortLabel: 'مدير الحفلات والامتحانات',
     badgeClass: 'bg-indigo-100 text-indigo-800 border-indigo-300',
     icon: 'event_available',

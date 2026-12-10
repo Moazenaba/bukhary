@@ -19,6 +19,9 @@ import { PersonAssignmentsModal, assignmentsOf } from './StaffAssignment';
 import { CommitteePicker } from './CommitteePicker';
 import { PermissionProfileModal } from './users/PermissionProfileModal';
 
+/** «شيخ» and «شيخ لجنة» are both field accounts: either may also be a ceremony sheikh (canDoCeremony). */
+const isFieldRole = (role?: string) => role === 'sheikh' || role === 'committee_head';
+
 interface AssistantsViewProps {
   users: AppUser[];
   committees: Committee[];
@@ -192,14 +195,14 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
   const rejectedRequests = users.filter((u) => u.status === 'rejected');
 
   const filteredApproved = approvedUsers.filter((u) => {
-    if (sheikhFilter === 'ceremony' && !(u.role === 'sheikh' && u.canDoCeremony)) return false;
-    if (sheikhFilter === 'observer_only' && !(u.role === 'sheikh' && !u.canDoCeremony)) return false;
+    if (sheikhFilter === 'ceremony' && !(isFieldRole(u.role) && u.canDoCeremony)) return false;
+    if (sheikhFilter === 'observer_only' && !(isFieldRole(u.role) && !u.canDoCeremony)) return false;
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
     return u.name.toLowerCase().includes(q) || u.phone.includes(q) || u.email.toLowerCase().includes(q);
   });
-  const ceremonySheikhsCount = approvedUsers.filter((u) => u.role === 'sheikh' && u.canDoCeremony).length;
-  const observersOnlyCount = approvedUsers.filter((u) => u.role === 'sheikh' && !u.canDoCeremony).length;
+  const ceremonySheikhsCount = approvedUsers.filter((u) => isFieldRole(u.role) && u.canDoCeremony).length;
+  const observersOnlyCount = approvedUsers.filter((u) => isFieldRole(u.role) && !u.canDoCeremony).length;
 
   const filteredRequests = joinRequests.filter((u) => {
     if (requestsSubFilter === 'pending' && u.status !== 'pending') return false;
@@ -569,7 +572,7 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
                           <span className="font-mono text-emerald-900 font-bold">📞 {user.phone}</span>
                           <span className="text-slate-400">•</span>
                           <span className="text-slate-700 font-semibold">{AuthService.getRoleLabel(user.role)}</span>
-                          {user.role === 'sheikh' && (
+                          {isFieldRole(user.role) && (
                             <span
                               className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${
                                 user.canDoCeremony
@@ -668,7 +671,7 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
                           {placed.committees.length} لجنة · {placed.ceremonies.length} حفل
                         </span>
                         <div className="flex flex-wrap items-center gap-1.5">
-                          {user.role === 'sheikh' && canEditUser && (
+                          {isFieldRole(user.role) && canEditUser && (
                             <button
                               type="button"
                               onClick={() => void onUpdateAssistantUser({ ...user, canDoCeremony: !user.canDoCeremony })}

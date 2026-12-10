@@ -14,7 +14,8 @@ interface JoinReceipt {
 /** Same rule as the server (server/routes/users.ts passwordSchema). */
 function passwordProblem(p: string): string | null {
   if (p.length < 8) return 'كلمة المرور يجب ألا تقل عن 8 أحرف.';
-  if (!/[A-Za-z\u0600-\u06FF]/.test(p) || !/[0-9]/.test(p)) return 'كلمة المرور يجب أن تحتوي على حروف وأرقام (0-9).';
+  // The server's own rule (server/routes/users.ts passwordSchema).
+  if (!/[A-Za-z\u0621-\u064A]/.test(p) || !/[0-9\u0660-\u0669\u06F0-\u06F9]/.test(p)) return 'كلمة المرور يجب أن تحتوي على حروف وأرقام.';
   return null;
 }
 
