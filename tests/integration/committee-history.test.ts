@@ -17,12 +17,13 @@ describe('committee history', () => {
     const c = (await t.api().post('/api/committees').set(admin.auth).send(committeeBody({ committeeNumber: 4, sheikhName: 'الشيخ أ' }))).body.committee;
     const head = await userWithToken(t, { role: 'committee_head', committeeIds: [c.id], name: 'رئيس اللجنة' });
     const other = await userWithToken(t, { role: 'committee_head', committeeIds: [], name: 'رئيس آخر' });
-    await t.api().post('/api/committees').set(head.auth)
+    // The stages and the committee's data are the administration's (a head only reads them).
+    await t.api().post('/api/committees').set(admin.auth)
       .send({ ...committeeBody({ id: c.id, committeeNumber: 4, sheikhName: 'الشيخ ب', examDate: '2026-12-01' }), expectedUpdatedAt: c.updatedAt });
-    await t.api().post(`/api/committees/${c.id}/actions`).set(head.auth).send({ action: { type: 'completeStage', stage: 'registration' } });
+    await t.api().post(`/api/committees/${c.id}/actions`).set(admin.auth).send({ action: { type: 'completeStage', stage: 'registration' } });
 
     const mine = (await t.api().get(`/api/committees/${c.id}/history`).set(head.auth)).body.history;
-    expect(mine[0].by).toBe('رئيس اللجنة');
+    expect(mine[0].by).toBe('الإدارة');
     expect(mine[0].changes).toContainEqual({ field: 'stages.registration', before: false, after: true });
     expect(mine[1].changes).toEqual(expect.arrayContaining([
       { field: 'sheikhName', before: 'الشيخ أ', after: 'الشيخ ب' },

@@ -79,7 +79,7 @@ export const ACTIONS = {
   // «إضافة لجنة جديدة» decides it for committee heads (migration 019 kept it for existing heads).
   // Only an admin creates committees (the flow starts there, docs/PLAN_ROLES_AND_FLOW.md).
   'committees.create': { roles: ADMIN_ROLES, description: 'إضافة لجنة' },
-  'committees.update': { roles: MANAGERS, grantedToRoles: HEADS, committeeScoped: true, description: 'تعديل بيانات اللجنة' },
+  'committees.update': { roles: ADMIN_ROLES, committeeScoped: true, description: 'تعديل بيانات اللجنة' },
   'committees.delete': { roles: ADMIN_ROLES, description: 'حذف لجنة' },
   // A committee owner staffs a committee only with can_assign on it (canStaffCommittee).
   'committees.members': { roles: STAFFERS, committeeScoped: true, description: 'تعيين المراقبين ومشايخ الحفلات وإزالتهم' },
@@ -91,16 +91,15 @@ export const ACTIONS = {
   'lifecycle.admin': { roles: ADMIN_ROLES, description: 'إرسال اللجنة للمدير، والسماح بالمراقبين، والاعتماد' },
   'lifecycle.manager': { roles: EXAMS_MANAGER, description: 'تفعيل اللجنة، وتمت المراقبة، وتمت الحفلة' },
   'people.availability': { roles: EXAMS_MANAGER, description: 'عرض المتاحين والمشغولين في يوم' },
+  // The stage forms are the administration's: a committee's sheikh or owner only sees which stage it is on.
   'committees.reception': {
-    roles: MANAGERS,
-    grantedToRoles: HEADS,
+    roles: ADMIN_ROLES,
     committeeScoped: true,
     description: 'توثيق استلام اللجنة واعتماد جاهزية الامتحان (مرحلتا التسجيل والامتحان)',
   },
-  'committees.scoring': { roles: MANAGERS, grantedToRoles: HEADS, committeeScoped: true, description: 'التصحيح وتجميع الدرجات والمراجعة' },
+  'committees.scoring': { roles: ADMIN_ROLES, committeeScoped: true, description: 'التصحيح وتجميع الدرجات والمراجعة' },
   'committees.finalize': {
-    roles: MANAGERS,
-    grantedToRoles: HEADS,
+    roles: ADMIN_ROLES,
     committeeScoped: true,
     description: 'كتابة الكشف والاعتماد وإعلان النتيجة والحفل ودعوة الشيوخ للحفل',
   },
@@ -133,8 +132,8 @@ export const ACTIONS = {
   },
   'summerRows.read': { roles: MANAGERS, anyPermission: ['database_sheets', 'manage_committees'], description: 'عرض كشف الدورة' },
   'summerRows.write': { roles: MANAGERS, anyPermission: ['database_sheets', 'manage_committees'], description: 'تعديل كشف الدورة' },
-  'scoring.read': { roles: MANAGERS, grantedToRoles: HEADS, committeeScoped: true, description: 'عرض رصد الدرجات' },
-  'scoring.write': { roles: MANAGERS, grantedToRoles: HEADS, committeeScoped: true, description: 'رصد درجات الطلاب' },
+  'scoring.read': { roles: ADMIN_ROLES, committeeScoped: true, description: 'عرض رصد الدرجات' },
+  'scoring.write': { roles: ADMIN_ROLES, committeeScoped: true, description: 'رصد درجات الطلاب' },
   'settings.write': { roles: ADMIN_ROLES, description: 'تعديل إعدادات النظام (موعد فتح الامتحانات، المراقبون، الخط، مدة التأخير)' },
   'notifications.create': { roles: EXAMS_MANAGER, description: 'إرسال تنبيه (لشخص، لمجموعة، للكل، لدور، للجنة، للمتاحين)' },
   // Admins see the log without super admins' own actions (admin.ts).

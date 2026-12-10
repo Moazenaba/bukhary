@@ -90,7 +90,7 @@ describe('committee scope (API-07, NEW-01, API-05)', () => {
     const other = await committee({ committeeNumber: 1, courseId: 'course-2' });
     const h = await userWithToken(t, { role: 'committee_head', permissions: ['manage_committees'], allCommittees: true });
     for (const c of [c2, other]) {
-      const res = await t.api().patch(`/api/committees/${c.id}`).set(h.auth).send({ stages: { registration: { completed: true } } });
+      const res = await t.api().get(`/api/committees/${c.id}`).set(h.auth);
       expect(res.status).toBe(200);
     }
     const me = await t.api().get('/api/auth/me').set(h.auth);
@@ -107,9 +107,9 @@ describe('committee scope (API-07, NEW-01, API-05)', () => {
     const mine = await committee({ committeeNumber: 91 });
     const other = await committee({ committeeNumber: 91, courseId: 'course-2' });
     const h = await userWithToken(t, { role: 'committee_head', permissions: ['manage_committees'], committeeIds: [mine.id] });
-    expect((await t.api().patch(`/api/committees/${mine.id}`).set(h.auth).send({ stages: { registration: { completed: true } } })).status).toBe(200);
-    const res = await t.api().patch(`/api/committees/${other.id}`).set(h.auth).send({ stages: { registration: { completed: true } } });
-    expect(res.status).toBe(403);
+    expect((await t.api().get(`/api/committees/${mine.id}`).set(h.auth)).status).toBe(200);
+    const res = await t.api().get(`/api/committees/${other.id}`).set(h.auth);
+    expect(res.status).not.toBe(200);
   });
 
   it('only a super admin grants "all committees"; applying a profile copies its settings', async () => {

@@ -36,12 +36,12 @@ afterAll(async () => {
 });
 
 describe('granting a temporary head', () => {
-  it('an admin grants a sheikh the head of a committee for a window; the sheikh gets the head powers there only', async () => {
+  it('an admin grants a sheikh the head of a committee for a window; the sheikh sees that committee only, and changes no stage there', async () => {
     const res = await grant({ userId: sheikh.id, committeeIds: [c1.id], startsOn: day(-1), endsOn: day(5) });
     expect(res.status).toBe(201);
     const perms = (await me(sheikh)).permissions;
     expect(perms.committeeScope).toEqual([c1.id]);
-    expect(perms.actions['committees.update']).toBe(true);
+    expect(perms.actions['committees.update']).toBe(false);
     // Staffing is for an owner given can_assign, not for a head as such.
     expect(perms.actions['committees.members']).toBe(false);
     expect(perms.actions['users.read']).toBe(false); // a head right that is not about one committee stays out
