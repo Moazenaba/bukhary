@@ -15,7 +15,7 @@ export const passwordSchema = z
   .string()
   .min(8, 'كلمة المرور يجب ألا تقل عن 8 أحرف')
   .max(128)
-  .refine((p) => /[A-Za-z؀-ۿ]/.test(p) && /\d/.test(p), 'كلمة المرور يجب أن تحتوي على حروف وأرقام');
+  .refine((p) => /[A-Za-z\u0621-\u064A]/.test(p) && /[0-9\u0660-\u0669\u06F0-\u06F9]/.test(p), 'كلمة المرور يجب أن تحتوي على حروف وأرقام');
 
 export const phoneSchema = z
   .string()

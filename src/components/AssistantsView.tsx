@@ -53,7 +53,8 @@ const sameSet = (a: string[] = [], b: string[] = []) => a.length === b.length &&
 /** Role choices the current user may give (from the server: admins never give admin roles). */
 const RoleOptions: React.FC = () => (
   <>
-    {AuthService.grantableRoles().map((r) => (
+    {/* The super admin role is never offered: those accounts are made by the operator (npm run create-admin). */}
+    {AuthService.grantableRoles().filter((r) => r !== 'super_admin').map((r) => (
       <option key={r} value={r}>{AuthService.getRoleLabel(r)}</option>
     ))}
   </>
@@ -322,7 +323,7 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
       phone: newPhone.trim(),
       email: newEmail.trim(),
       role: canGrant ? newRole : 'sheikh',
-      canDoCeremony: (!canGrant || newRole === 'sheikh') ? newCanDoCeremony : undefined,
+      canDoCeremony: (!canGrant || newRole === 'sheikh' || newRole === 'committee_head') ? newCanDoCeremony : undefined,
       profileId: isSuperAdmin && newProfileId ? newProfileId : undefined,
       status: 'approved',
       assignedCommittees: [],
@@ -1354,9 +1355,9 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
                 </div>
               </div>
 
-              {(!canGrant || newRole === 'sheikh') && (
+              {(!canGrant || newRole === 'sheikh' || newRole === 'committee_head') && (
                 <div>
-                  <span className="block font-bold text-slate-700 mb-1">تصنيف الشيخ:</span>
+                  <span className="block font-bold text-slate-700 mb-1">تصنيف الشيخ (يقدر يكون كمان):</span>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
@@ -1382,7 +1383,7 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
                 </div>
               )}
 
-              {isSuperAdmin && !newProfileId && (
+              {isSuperAdmin && !newProfileId && newRole !== 'sheikh' && newRole !== 'committee_head' && (
                 <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-2">
                   <span className="font-bold text-slate-900 block">الصلاحيات:</span>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1470,7 +1471,7 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
                 </div>
               </div>
 
-              {(editAccess?.role === 'sheikh' || (!editAccess && editingUser.role === 'sheikh')) && (
+              {(['sheikh', 'committee_head'].includes(editAccess?.role ?? '') || (!editAccess && ['sheikh', 'committee_head'].includes(editingUser.role))) && (
                 <div>
                   <span className="block font-bold text-slate-700 mb-1">تصنيف الشيخ:</span>
                   <div className="grid grid-cols-2 gap-2">
@@ -1516,7 +1517,7 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
 
                   {!editAccess.profileId && (
                     <>
-              {isSuperAdmin && (
+              {isSuperAdmin && editAccess.role !== 'sheikh' && editAccess.role !== 'committee_head' && (
                         <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-2">
                           <span className="font-bold text-slate-900 block">الصلاحيات:</span>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

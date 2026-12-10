@@ -27,6 +27,9 @@ export const CommitteePicker: React.FC<CommitteePickerProps> = ({ committees, se
     return [...byCourse.entries()].map(([course, list]) => [course, list.sort((a, b) => a.committeeNumber - b.committeeNumber)] as const);
   }, [committees, filter]);
 
+  // Members see a committee only once it is activated («تفعيل»): a person put on one before that is told then.
+  const held = (c: Committee) => Boolean(c.lifecycle) && ['draft', 'sent_to_manager', 'observers_open'].includes(c.lifecycle!);
+  const anyHeldSelected = committees.some((c) => selectedIds.includes(c.id) && held(c));
   const toggle = (id: string) => onChange(selectedIds.includes(id) ? selectedIds.filter((x) => x !== id) : [...selectedIds, id]);
 
   return (
@@ -58,12 +61,13 @@ export const CommitteePicker: React.FC<CommitteePickerProps> = ({ committees, se
                     aria-pressed={selected}
                     disabled={!allowed}
                     onClick={() => toggle(c.id)}
-                    title={c.committeeName}
+                    title={held(c) ? `${c.committeeName} — لم تُفعّل بعد` : c.committeeName}
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
                       selected ? 'bg-brand text-white border-brand' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
                     } ${allowed ? 'cursor-pointer' : 'opacity-40 cursor-not-allowed'}`}
                   >
                     لجنة #{c.committeeNumber}
+                    {held(c) && <span className="font-normal opacity-80"> · لم تُفعّل</span>}
                   </button>
                 );
               })}
@@ -71,6 +75,11 @@ export const CommitteePicker: React.FC<CommitteePickerProps> = ({ committees, se
           </div>
         ))}
       </div>
+      {anyHeldSelected && (
+        <p role="note" className="text-[11px] text-amber-800">
+          اللجان المكتوب جنبها «لم تُفعّل» تظهر للشخص ويصله تنبيهها لما مدير الحفلات والامتحانات يفعّلها.
+        </p>
+      )}
     </fieldset>
   );
 };

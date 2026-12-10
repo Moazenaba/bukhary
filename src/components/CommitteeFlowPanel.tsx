@@ -416,8 +416,9 @@ const OwnerPicker: React.FC<{ committeeId: string; current?: string; onSaved: ()
     <div className="flex flex-wrap gap-2 items-end">
       <select value={userId} onChange={(e) => setUserId(e.target.value)} className={`${input} max-w-xs`} aria-label="شيخ اللجنة">
         <option value="">— اختر —</option>
+        {/* Only accounts made «شيخ لجنة» can own a committee (the same account can also observe or lead a ceremony). */}
         {(people ?? [])
-          .filter((p) => p.role === 'sheikh' || p.role === 'committee_head')
+          .filter((p) => p.role === 'committee_head')
           .map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
@@ -439,6 +440,11 @@ const OwnerPicker: React.FC<{ committeeId: string; current?: string; onSaved: ()
       >
         حفظ
       </button>
+      {people && !people.some((p) => p.role === 'committee_head') && (
+        <p className="text-[11px] text-amber-800 w-full">
+          لا يوجد حساب مصنف «شيخ لجنة» بعد. اختر الدور «شيخ لجنة» لحساب من صفحة الشيوخ والصلاحيات.
+        </p>
+      )}
       {error && <p role="alert" className="text-rose-700 w-full">{error}</p>}
     </div>
   );
