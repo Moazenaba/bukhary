@@ -369,10 +369,17 @@ await test('«إضافة لجنة» on the committees page opens the add-committ
   const dialog = mobile.getByRole('dialog', { name: 'إضافة لجنة جديدة' });
   await dialog.waitFor();
   await dialog.getByRole('textbox', { name: 'اسم اللجنة' }).fill(`لجنة الموبايل ${RUN}`);
+  await dialog.getByRole('spinbutton', { name: 'عدد طلاب الشفوي' }).fill('7');
+  // The written count is left empty: a warning first, and «تمام» saves it as 0.
   await dialog.locator('button[type="submit"]').click();
+  await dialog.getByRole('button', { name: 'تمام، سجّله صفر' }).click();
   await mobile.waitForTimeout(1500);
   const list = (await api('GET', '/committees?limit=500')).committees;
-  assert.ok(list.some((c) => c.committeeName === `لجنة الموبايل ${RUN}`), 'committee not saved');
+  const saved = list.find((c) => c.committeeName === `لجنة الموبايل ${RUN}`);
+  assert.ok(saved, 'committee not saved');
+  assert.equal(saved.oralStudentsCount, 7);
+  assert.equal(saved.writtenStudentsCount, 0);
+  assert.equal(saved.studentsCount, 7);
 });
 
 await test('no errors in the browser console', async () => {

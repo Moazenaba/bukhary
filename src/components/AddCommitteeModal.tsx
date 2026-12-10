@@ -46,7 +46,11 @@ export const AddCommitteeModal: React.FC<AddCommitteeModalProps> = ({
   const [sheikhPhone, setSheikhPhone] = useState<string>('');
   const [sheikhCountry, setSheikhCountry] = useState<string>('');
   const [examDate, setExamDate] = useState<string>('');
-  const [studentsCount, setStudentsCount] = useState<number | ''>('');
+  const [oralCount, setOralCount] = useState<number | ''>('');
+  const [writtenCount, setWrittenCount] = useState<number | ''>('');
+  // An empty count is asked about once per save: «تمام» saves it as 0.
+  const [emptyCounts, setEmptyCounts] = useState<string[] | null>(null);
+  const studentsCount = (Number(oralCount) || 0) + (Number(writtenCount) || 0);
   const [questionsCount, setQuestionsCount] = useState<number>(5);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -101,7 +105,12 @@ export const AddCommitteeModal: React.FC<AddCommitteeModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    save(false);
+  };
+
+  const save = (zeroConfirmed: boolean) => {
     setFormError(null);
+    setEmptyCounts(null);
     if (!committeeName.trim()) {
       setFormError('يرجى كتابة اسم اللجنة.');
       return;
@@ -110,6 +119,14 @@ export const AddCommitteeModal: React.FC<AddCommitteeModalProps> = ({
       setFormError('يرجى تحديد الدورة التي تتبع لها هذه اللجنة.');
       return;
     }
+
+    const missing = [oralCount === '' ? 'الشفوي' : null, writtenCount === '' ? 'التحريري' : null].filter(Boolean) as string[];
+    if (missing.length && !zeroConfirmed) {
+      setEmptyCounts(missing);
+      return;
+    }
+    if (oralCount === '') setOralCount(0);
+    if (writtenCount === '') setWrittenCount(0);
 
     const finalMembers = members.map((m) => m.trim()).filter(Boolean);
 
@@ -225,7 +242,9 @@ export const AddCommitteeModal: React.FC<AddCommitteeModalProps> = ({
       ownerUserId: ownerUserId || undefined,
       sheikhCountry: sheikhCountry.trim() || undefined,
       examDate: examDate || undefined,
-      studentsCount: typeof studentsCount === 'number' && !isNaN(studentsCount) ? studentsCount : undefined,
+      studentsCount,
+      oralStudentsCount: Number(oralCount) || 0,
+      writtenStudentsCount: Number(writtenCount) || 0,
       isWomenCommittee,
       scoringDetails: {
         scorerName: finalMembers[0] || '',
@@ -373,57 +392,27 @@ export const AddCommitteeModal: React.FC<AddCommitteeModalProps> = ({
 
           {/* عدد الطلاب في اللجنة + خيار لجنة نسائية (اختياري) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 bg-gradient-to-l from-slate-50 to-emerald-50/40 rounded-xl border border-line/50">
-            {/* عدد الطلاب في اللجنة */}
-            <div>
-              <label className="block text-xs font-bold text-ink mb-1.5">
-                عدد الطلاب في اللجنة
-              </label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  min={0}
-                  placeholder=""
-                  value={studentsCount}
-                  onChange={(e) =>
-                    setStudentsCount(e.target.value === '' ? '' : parseInt(e.target.value) || 0)
-                  }
-                  className="flex-1 bg-white border border-line rounded-xl px-3 py-2 text-xs font-bold font-mono outline-none focus:border-brand"
-                />
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setStudentsCount((prev) => Math.max(1, (Number(prev) || 0) - 1))
-                    }
-                    className="w-8 h-8 rounded-lg bg-white border border-line hover:bg-gray-100 text-xs font-bold cursor-pointer text-ink"
-                    title="إنقاص طالب"
-                  >
-                    -1
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setStudentsCount((prev) => (Number(prev) || 0) + 1)
-                    }
-                    className="w-8 h-8 rounded-lg bg-white border border-line hover:bg-gray-100 text-xs font-bold cursor-pointer text-ink"
-                    title="زيادة طالب"
-                  >
-                    +1
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setStudentsCount((prev) => (Number(prev) || 0) + 5)
-                    }
-                    className="px-2 h-8 rounded-lg bg-white border border-line hover:bg-gray-100 text-xs font-bold cursor-pointer text-brand"
-                    title="زيادة 5 طلاب"
-                  >
-                    +5
-                  </button>
+            {/* عدد الطلاب: الشفوي والتحريري */}
+            <div className="sm:col-span-2 grid grid-cols-2 gap-3">
+              {([
+                ['عدد طلاب الشفوي', oralCount, setOralCount],
+                ['عدد طلاب التحريري', writtenCount, setWrittenCount],
+              ] as const).map(([label, value, set]) => (
+                <div key={label}>
+                  <label className="block text-xs font-bold text-ink mb-1.5">{label}</label>
+                  <input
+                    type="number"
+                    min={0}
+                    inputMode="numeric"
+                    aria-label={label}
+                    value={value}
+                    onChange={(e) => { set(e.target.value === '' ? '' : Math.max(0, parseInt(e.target.value) || 0)); setEmptyCounts(null); }}
+                    className="w-full bg-white border border-line rounded-xl px-3 py-2 text-xs font-bold font-mono outline-none focus:border-brand"
+                  />
                 </div>
-              </div>
-              <span className="text-xs text-muted mt-1 block">
-                {studentsCount ? `${studentsCount} ${isWomenCommittee ? 'طالبة مسجلة' : 'طالباً مسجلاً'}` : 'لم يُحدد'}
+              ))}
+              <span className="col-span-2 text-xs text-muted block">
+                {studentsCount ? `الإجمالي: ${studentsCount} ${isWomenCommittee ? 'طالبة' : 'طالب'}` : 'لم يُحدد'}
               </span>
             </div>
 
@@ -833,6 +822,15 @@ export const AddCommitteeModal: React.FC<AddCommitteeModalProps> = ({
             />
           </div>
 
+          {emptyCounts && (
+            <div role="alert" className="p-3 rounded-xl border border-amber-300 bg-amber-50 text-xs text-ink space-y-2">
+              <p className="font-bold">عدد طلاب {emptyCounts.join(' و')} فاضي. لو كمّلت هيتسجّل صفر.</p>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => save(true)} className="px-3 h-9 rounded-lg bg-brand text-white font-bold cursor-pointer">تمام، سجّله صفر</button>
+                <button type="button" onClick={() => setEmptyCounts(null)} className="px-3 h-9 rounded-lg bg-white border border-line font-bold cursor-pointer">رجوع أكتبه</button>
+              </div>
+            </div>
+          )}
           {formError && (
             <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold flex items-center gap-2">
               <span className="material-symbols-outlined text-base text-rose-600">error</span>
