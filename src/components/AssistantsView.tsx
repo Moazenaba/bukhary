@@ -19,6 +19,7 @@ import { PersonAssignmentsModal, assignmentsOf } from './StaffAssignment';
 import { CommitteePicker } from './CommitteePicker';
 import { PermissionProfileModal } from './users/PermissionProfileModal';
 import { PresenceLine, usePresence } from './PresenceLine';
+import { versionState, type VersionState } from '../services/monitorApi';
 
 /** «شيخ» and «شيخ لجنة» are both field accounts: either may also be a ceremony sheikh (canDoCeremony). */
 const isFieldRole = (role?: string) => role === 'sheikh' || role === 'committee_head';
@@ -107,6 +108,8 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
   // Tabs: 'approved' (المستخدمون), 'requests' (طلبات الانضمام والمقابلات)
   const [activeTab, setActiveTab] = useState<'approved' | 'requests'>('approved');
   const [sheikhFilter, setSheikhFilter] = useState<'all' | 'ceremony' | 'observer_only'>('all');
+  // Admins: who has the newest phone app, an older one, or never opened it.
+  const [versionFilter, setVersionFilter] = useState<'all' | VersionState>('all');
   const [requestsSubFilter, setRequestsSubFilter] = useState<'all' | 'pending' | 'interview' | 'rejected'>('all');
 
   // Modals state
@@ -199,11 +202,13 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
   const filteredApproved = approvedUsers.filter((u) => {
     if (sheikhFilter === 'ceremony' && !(isFieldRole(u.role) && u.canDoCeremony)) return false;
     if (sheikhFilter === 'observer_only' && !(isFieldRole(u.role) && !u.canDoCeremony)) return false;
+    if (versionFilter !== 'all' && versionState(presence.byUser.get(u.id), presence.latest) !== versionFilter) return false;
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
     return u.name.toLowerCase().includes(q) || u.phone.includes(q) || u.email.toLowerCase().includes(q);
   });
   const ceremonySheikhsCount = approvedUsers.filter((u) => isFieldRole(u.role) && u.canDoCeremony).length;
+  const versionCount = (s: VersionState) => approvedUsers.filter((u) => versionState(presence.byUser.get(u.id), presence.latest) === s).length;
   const observersOnlyCount = approvedUsers.filter((u) => isFieldRole(u.role) && !u.canDoCeremony).length;
 
   const filteredRequests = joinRequests.filter((u) => {
@@ -533,6 +538,28 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
               مراقبون فقط ({observersOnlyCount})
             </button>
           </div>
+          {presence.allowed && presence.latest && (
+            <div className="flex flex-wrap items-center gap-2 text-xs" role="group" aria-label="نسخة التطبيق">
+              <span className="font-bold text-slate-700">نسخة التطبيق (الأحدث {presence.latest}):</span>
+              {([
+                ['latest', 'آخر إصدار', 'bg-emerald-600 border-emerald-600'],
+                ['old', 'نسخة قديمة', 'bg-amber-600 border-amber-600'],
+                ['none', 'ما فتحش التطبيق', 'bg-slate-700 border-slate-700'],
+              ] as const).map(([key, label, on]) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={versionFilter === key}
+                  onClick={() => setVersionFilter(versionFilter === key ? 'all' : key)}
+                  className={`px-3 py-1.5 rounded-xl border font-bold cursor-pointer ${
+                    versionFilter === key ? `${on} text-white` : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                  }`}
+                >
+                  {label} ({versionCount(key)})
+                </button>
+              ))}
+            </div>
+          )}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {filteredApproved.map((user) => {
               const assignedLabel = committeeLabel(user.assignedCommitteeIds);
@@ -586,7 +613,7 @@ export const AssistantsView: React.FC<AssistantsViewProps> = ({
                             </span>
                           )}
                         </div>
-                        {presence.allowed && <PresenceLine userId={user.id} presence={presence.byUser.get(user.id)} />}
+                        {presence.allowed && <PresenceLine userId={user.id} presence={presence.byUser.get(user.id)} latest={presence.latest} />}
                       </div>
                     </div>
 
