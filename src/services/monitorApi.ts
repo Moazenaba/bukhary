@@ -22,6 +22,9 @@ export interface Presence {
   lastSeenAt: string | null;
   platform: string | null;
   appVersion: string | null;
+  /** The phone app's own version and when it was last opened (kept when the website is opened afterwards). */
+  androidVersion?: string | null;
+  androidSeenAt?: string | null;
   notificationsEnabled: boolean | null;
   hasDevice: boolean;
   testSentAt: string | null;
@@ -39,6 +42,27 @@ export const MonitorApi = {
   testPush: (userId: string) =>
     api<{ sent: boolean; reason: string | null }>(`/monitor/test-push/${encodeURIComponent(userId)}`, { method: 'POST' }),
 };
+
+/** Compares «1.1.45» with «1.1.47» part by part: negative when [a] is older. */
+export function compareVersions(a: string, b: string): number {
+  const pa = a.split('.').map((x) => parseInt(x, 10) || 0);
+  const pb = b.split('.').map((x) => parseInt(x, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d !== 0) return d;
+  }
+  return 0;
+}
+
+export type VersionState = 'latest' | 'old' | 'none';
+
+/** Whether a person's phone app is the newest published one; «none» when the app was never opened. */
+export function versionState(p: Presence | undefined, latest: string | null | undefined): VersionState | null {
+  const v = p?.androidVersion ?? (p?.platform === 'android' ? p.appVersion : null);
+  if (!v) return 'none';
+  if (!latest) return null;
+  return compareVersions(v, latest) >= 0 ? 'latest' : 'old';
+}
 
 /** «من دقيقتين», «من 3 ساعات», «من 4 أيام». */
 export function agoText(iso: string | null | undefined, now = Date.now()): string {

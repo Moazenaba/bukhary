@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { DATA_ROOT_KEY } from '../data/queries';
 import { AuthService } from '../services/AuthService';
 import { errorMessage } from '../services/api';
-import { MonitorApi, type Presence, agoText, seenTone } from '../services/monitorApi';
+import { MonitorApi, type Presence, agoText, seenTone, versionState } from '../services/monitorApi';
 
 const PRESENCE_KEY = [...DATA_ROOT_KEY, 'presence'];
 
@@ -17,8 +17,18 @@ export function usePresence() {
     refetchInterval: 30_000,
     staleTime: 15_000,
   });
+  // The newest published phone app (the same file the app checks for updates).
+  const latestQ = useQuery({
+    queryKey: [...DATA_ROOT_KEY, 'latest-android'],
+    queryFn: async () => {
+      const r = await fetch('/app/android.json', { cache: 'no-store' });
+      return r.ok ? ((await r.json()).versionName as string) : null;
+    },
+    enabled: allowed,
+    staleTime: 10 * 60_000,
+  });
   const byUser = new Map<string, Presence>((q.data?.presence ?? []).map((p) => [p.userId, p]));
-  return { allowed, byUser, pushEnabled: q.data?.pushEnabled ?? false };
+  return { allowed, byUser, pushEnabled: q.data?.pushEnabled ?? false, latest: latestQ.data ?? null };
 }
 
 const DOT: Record<ReturnType<typeof seenTone>, string> = { online: 'bg-emerald-500', recent: 'bg-amber-400', away: 'bg-slate-300' };
@@ -27,7 +37,7 @@ const DOT: Record<ReturnType<typeof seenTone>, string> = { online: 'bg-emerald-5
  * One person's line: last seen, app version, whether notifications reach them, and a test notification.
  * The test is answered by the phone itself, so «وصل ✓» means it really arrived.
  */
-export const PresenceLine: React.FC<{ userId: string; presence: Presence | undefined }> = ({ userId, presence: p }) => {
+export const PresenceLine: React.FC<{ userId: string; presence: Presence | undefined; latest?: string | null }> = ({ userId, presence: p, latest }) => {
   const client = useQueryClient();
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -71,7 +81,7 @@ export const PresenceLine: React.FC<{ userId: string; presence: Presence | undef
           <span aria-hidden="true" className={`inline-block w-2 h-2 rounded-full ${DOT[tone]}`} />
           آخر ظهور: {agoText(p?.lastSeenAt)}
         </span>
-        {p?.appVersion && <span>· {p.platform === 'web' ? 'الموقع' : 'التطبيق'} {p.appVersion}</span>}
+        <AppVersion p={p} latest={latest} />
         <span className={p?.notificationsEnabled === false || !p?.hasDevice ? 'text-rose-700 font-semibold' : ''}>· {notif}</span>
         <button
           type="button"
@@ -86,4 +96,14 @@ export const PresenceLine: React.FC<{ userId: string; presence: Presence | undef
       {note && <p role="status" className="text-slate-500">{note}</p>}
     </div>
   );
+};
+
+/** The phone app's version, and whether it is the newest one. */
+const AppVersion: React.FC<{ p: Presence | undefined; latest?: string | null }> = ({ p, latest }) => {
+  const v = p?.androidVersion ?? (p?.platform === 'android' ? p.appVersion : null);
+  const state = versionState(p, latest);
+  if (state === 'none') return <span className="text-slate-500">· ما فتحش التطبيق لسه</span>;
+  if (state === 'latest') return <span className="text-emerald-700 font-semibold">· التطبيق {v} (آخر إصدار ✓)</span>;
+  if (state === 'old') return <span className="text-amber-700 font-semibold">· التطبيق {v}: نسخة قديمة (الأحدث {latest})</span>;
+  return <span>· التطبيق {v}</span>;
 };

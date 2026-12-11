@@ -47,6 +47,11 @@ describe('ping and presence', () => {
     expect(res.status).toBe(200);
     expect(res.body.presence.find((p: any) => p.userId === sheikh.id)).toMatchObject({ appVersion: '1.1.46', platform: 'android' });
     expect((await t.api().get('/api/monitor/presence').set(admin.auth)).status).toBe(200);
+    // Opening the website afterwards keeps the phone app's version on record.
+    await t.api().get('/api/monitor/ping').set(sheikh.auth).set({ 'X-App-Platform': 'web', 'X-App-Version': 'web' });
+    const after = (await t.api().get('/api/monitor/presence').set(sa.auth)).body.presence.find((p: any) => p.userId === sheikh.id);
+    expect(after).toMatchObject({ platform: 'web', androidVersion: '1.1.46' });
+    expect(after.androidSeenAt).toBeTruthy();
     expect((await t.api().get('/api/monitor/presence').set(manager.auth)).status).toBe(403);
     expect((await t.api().get('/api/monitor/presence').set(sheikh.auth)).status).toBe(403);
   });

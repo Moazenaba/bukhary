@@ -80,7 +80,7 @@ async function reportToGitHub(pool: Pool, crash: { message: string; kind: string
  * - GET  /ping           cheap "am I connected?" for the status dot; also records when this person was last seen.
  * - POST /logs           errors, conflicts and crashes from an app, in batches.
  * - GET  /logs           the log, for the super admin.
- * - GET  /presence       last seen, app version and notifications for each person (admins, exams manager).
+ * - GET  /presence       last seen, app version (and the phone app's own) and notifications for each person (admins).
  * - POST /test-push/:id  sends a test notification; the phone answers (POST /test-ack) when it arrives.
  */
 export function monitorRouter(pool: Pool) {
@@ -91,10 +91,12 @@ export function monitorRouter(pool: Pool) {
     if (c.platform) {
       // One small write a minute at most per person; the dot itself may ping every few seconds.
       await pool.query(
-        `INSERT INTO user_presence (user_id, last_seen_at, platform, app_version, device, notifications_enabled)
-         VALUES ($1, NOW(), $2, $3, $4, $5)
+        `INSERT INTO user_presence (user_id, last_seen_at, platform, app_version, device, notifications_enabled, android_version, android_seen_at)
+         VALUES ($1, NOW(), $2, $3, $4, $5, CASE WHEN $2 = 'android' THEN $3 END, CASE WHEN $2 = 'android' THEN NOW() END)
          ON CONFLICT (user_id) DO UPDATE SET last_seen_at = NOW(), platform = EXCLUDED.platform, app_version = EXCLUDED.app_version,
-           device = EXCLUDED.device, notifications_enabled = COALESCE(EXCLUDED.notifications_enabled, user_presence.notifications_enabled)
+           device = EXCLUDED.device, notifications_enabled = COALESCE(EXCLUDED.notifications_enabled, user_presence.notifications_enabled),
+           android_version = COALESCE(EXCLUDED.android_version, user_presence.android_version),
+           android_seen_at = COALESCE(EXCLUDED.android_seen_at, user_presence.android_seen_at)
          WHERE user_presence.last_seen_at IS NULL OR user_presence.last_seen_at < NOW() - make_interval(secs => $6)
             OR user_presence.app_version IS DISTINCT FROM EXCLUDED.app_version
             OR user_presence.platform IS DISTINCT FROM EXCLUDED.platform
@@ -156,7 +158,7 @@ export function monitorRouter(pool: Pool) {
 
   r.get('/presence', can('people.presence'), route(async (_req, res) => {
     const { rows } = await pool.query(
-      `SELECT u.id AS user_id, p.last_seen_at, p.platform, p.app_version, p.notifications_enabled, p.test_sent_at, p.test_ack_at,
+      `SELECT u.id AS user_id, p.last_seen_at, p.platform, p.app_version, p.android_version, p.android_seen_at, p.notifications_enabled, p.test_sent_at, p.test_ack_at,
               EXISTS (SELECT 1 FROM device_tokens d WHERE d.user_id = u.id) AS has_device
          FROM app_users u LEFT JOIN user_presence p ON p.user_id = u.id
         WHERE u.status = 'approved';`
@@ -167,6 +169,8 @@ export function monitorRouter(pool: Pool) {
       pushEnabled: pushEnabled(),
       presence: rows.map((x) => ({
         userId: x.user_id, lastSeenAt: x.last_seen_at, platform: x.platform, appVersion: x.app_version,
+        // The phone app's version on its own (the last platform may be the website).
+        androidVersion: x.android_version, androidSeenAt: x.android_seen_at,
         notificationsEnabled: x.notifications_enabled, hasDevice: x.has_device, testSentAt: x.test_sent_at, testAckAt: x.test_ack_at,
       })),
     });
