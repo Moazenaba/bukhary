@@ -76,6 +76,26 @@ describe('committee actions endpoint', () => {
     expect((await act(c.id, admin.auth, { type: 'completeStage', stage: 'exam' })).status).toBe(200);
   });
 
+  it('«تم التصحيح» opens only after the five questions, and the last one completes it', async () => {
+    const c = await committee({ committeeNumber: 81 });
+    for (const stage of ['registration', 'exam']) expect((await act(c.id, admin.auth, { type: 'completeStage', stage })).status).toBe(200);
+    const early = await act(c.id, admin.auth, { type: 'completeStage', stage: 'scoring' });
+    expect(early.status).toBe(400);
+    expect(JSON.stringify(early.body)).toContain('الأسئلة الخمسة');
+    // A committee saved without questions gets the five on the first tick.
+    for (const n of [1, 2, 3, 4]) expect((await act(c.id, admin.auth, { type: 'updateQuestion', questionId: `q-${n}`, completed: true })).status).toBe(200);
+    let { rows } = await t.pool.query('SELECT stages, scoring_details FROM committees WHERE id = $1;', [c.id]);
+    expect(rows[0].scoring_details.questions).toHaveLength(5);
+    expect(rows[0].stages.scoring.completed).toBe(false);
+    expect((await act(c.id, admin.auth, { type: 'updateQuestion', questionId: 'q-5', completed: true })).status).toBe(200);
+    ({ rows } = await t.pool.query('SELECT stages FROM committees WHERE id = $1;', [c.id]));
+    expect(rows[0].stages.scoring.completed).toBe(true);
+    // Unticking one reopens it.
+    expect((await act(c.id, admin.auth, { type: 'updateQuestion', questionId: 'q-2', completed: false })).status).toBe(200);
+    ({ rows } = await t.pool.query('SELECT stages FROM committees WHERE id = $1;', [c.id]));
+    expect(rows[0].stages.scoring.completed).toBe(false);
+  });
+
   it('scheduling a ceremony keeps exactly one calendar task, and moving it updates that task (WEB-08)', async () => {
     const c = await committee({ committeeNumber: 4 });
     expect((await act(c.id, admin.auth, { type: 'scheduleCeremony', ceremonyDate: '2026-11-01', ceremonyTime: '19:00' })).status).toBe(200);

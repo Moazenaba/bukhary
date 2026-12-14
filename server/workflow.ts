@@ -101,6 +101,16 @@ export function actionPermission(a: CommitteeAction): Action {
 
 const isDone = (stages: Record<string, any>, k: StageKey) => Boolean(stages?.[k]?.completed);
 
+const QUESTION_NAMES = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس'];
+/** The five questions every committee is scored by (the same ids the web and the app create). */
+export const defaultQuestions = () =>
+  QUESTION_NAMES.map((name, i) => ({ id: `q-${i + 1}`, questionNumber: i + 1, label: `السؤال ${name}`, completed: false, scorers: [] as string[] }));
+/** «تم التصحيح» opens only once every question is marked scored. */
+export const questionsLeft = (scoringDetails: any): number => {
+  const qs: any[] = scoringDetails?.questions ?? [];
+  return qs.length ? qs.filter((q) => !q.completed).length : QUESTION_NAMES.length;
+};
+
 /** The organisation works in Egypt: «today» for ceremony dates is the date in Cairo. */
 export const APP_TIME_ZONE = 'Africa/Cairo';
 export const localDate = (iso: string) => {
@@ -167,6 +177,9 @@ export function applyCommitteeAction(state: CommitteeState, a: CommitteeAction, 
       const missing = STAGE_KEYS.slice(0, i).filter((k) => !isDone(next.stages, k));
       if (missing.length) throw badRequest('يجب إكمال المراحل السابقة أولاً', { missing });
       if (a.stage === 'ceremony') assertCeremonyHeldDate(next.ceremonyDetails, now);
+      if (a.stage === 'scoring' && questionsLeft(next.scoringDetails) > 0) {
+        throw badRequest('علّم الأسئلة الخمسة إنها اتصححت الأول، وبعدها «تم التصحيح» يتفتح', { questionsLeft: questionsLeft(next.scoringDetails) });
+      }
       next.stages[a.stage] = { completed: true, completedAt: now, completedBy: actor.name, notes: a.notes ?? next.stages[a.stage]?.notes ?? null };
       return next;
     }
@@ -180,6 +193,8 @@ export function applyCommitteeAction(state: CommitteeState, a: CommitteeAction, 
     }
     case 'updateQuestion': {
       const details = { questions: [], ...(next.scoringDetails ?? {}) };
+      // A committee that never had its questions gets the five on the first tick.
+      if (!details.questions.length) details.questions = defaultQuestions();
       const q = details.questions.find((x: any) => x.id === a.questionId);
       if (!q) throw badRequest('السؤال غير موجود في هذه اللجنة');
       if (a.completed !== undefined && a.completed !== Boolean(q.completed)) {
@@ -190,6 +205,15 @@ export function applyCommitteeAction(state: CommitteeState, a: CommitteeAction, 
       if (a.score !== undefined) q.score = a.score;
       if (a.notes !== undefined) q.notes = a.notes;
       next.scoringDetails = details;
+      // The last question ticked completes «تم التصحيح» (when the stages before it are done); unticking
+      // one reopens it, as long as the work after it hasn't started.
+      const allDone = questionsLeft(details) === 0;
+      const ready = STAGE_KEYS.slice(0, STAGE_KEYS.indexOf('scoring')).every((k) => isDone(next.stages, k));
+      if (allDone && ready && !isDone(next.stages, 'scoring')) {
+        next.stages.scoring = { completed: true, completedAt: now, completedBy: actor.name, notes: next.stages.scoring?.notes ?? null };
+      } else if (!allDone && isDone(next.stages, 'scoring') && !isDone(next.stages, 'aggregation')) {
+        next.stages.scoring = { completed: false, notes: next.stages.scoring?.notes ?? null };
+      }
       return next;
     }
     case 'updateAggregation': {

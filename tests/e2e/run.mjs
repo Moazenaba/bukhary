@@ -80,6 +80,10 @@ const c2 = (await api('POST', '/committees', { ...base, id: `e2e-c2-${RUN}`, com
 await api('POST', `/committees/${c1.id}/actions`, { action: { type: 'scheduleCeremony', ceremonyDate: today, ceremonyPlace: 'القاعة الكبرى' } });
 // Committee 1 reaches the ceremony stage (everything before it done), committee 2 waits for its exam.
 for (const stage of ['registration', 'exam', 'scoring', 'aggregation', 'review', 'sheet', 'accreditation', 'announcement', 'filling']) {
+  // «تم التصحيح» opens after the five questions are marked scored.
+  if (stage === 'scoring') {
+    for (const n of [1, 2, 3, 4, 5]) await api('POST', `/committees/${c1.id}/actions`, { action: { type: 'updateQuestion', questionId: `q-${n}`, completed: true } });
+  }
   await api('POST', `/committees/${c1.id}/actions`, { action: { type: 'completeStage', stage } });
 }
 await api('POST', `/committees/${c2.id}/actions`, { action: { type: 'completeStage', stage: 'registration' } });
