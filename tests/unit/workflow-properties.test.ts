@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STAGE_KEYS, type StageKey } from '../../server/schemas.ts';
-import { type CommitteeState, applyCommitteeAction, localDate, normalizeStageOrder } from '../../server/workflow.ts';
+import { type CommitteeState, applyCommitteeAction, defaultQuestions, localDate, normalizeStageOrder } from '../../server/workflow.ts';
 
 // Property-based: thousands of random sequences of stage changes (seeded, so a failure repeats).
 // Whatever people click, in whatever order, the stored stages must always make sense.
@@ -70,7 +70,8 @@ describe('whole saves are normalised the same way', () => {
 
 describe('the ceremony is never «held» before its day', () => {
   const ready = () => {
-    let s = empty();
+    // The five questions scored, so «تم التصحيح» may be taken.
+    let s: CommitteeState = { ...empty(), scoringDetails: { questions: defaultQuestions().map((q) => ({ ...q, completed: true })) } };
     for (const k of STAGE_KEYS.slice(0, -1)) s = applyCommitteeAction(s, { type: 'completeStage', stage: k } as any, actor, NOW);
     return s;
   };

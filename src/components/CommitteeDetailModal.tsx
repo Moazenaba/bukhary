@@ -109,13 +109,15 @@ const CommitteeDetailForm: React.FC<CommitteeDetailModalProps & { committee: Com
 
   // Scoring state
   const [scoringDetails, setScoringDetails] = useState<ScoringStageDetails>(() => {
-    return (
-      committee.scoringDetails || {
-        scorerName: committee.members[0] || '',
-        scoringReviewerName: committee.members[1] || '',
-        questions: createDefaultQuestions(5),
-      }
-    );
+    // Every committee is scored by five questions; one saved without them gets the five.
+    const saved = committee.scoringDetails;
+    if (saved && saved.questions?.length) return saved;
+    return {
+      ...(saved ?? {}),
+      scorerName: saved?.scorerName ?? (committee.members[0] || ''),
+      scoringReviewerName: saved?.scoringReviewerName ?? (committee.members[1] || ''),
+      questions: createDefaultQuestions(5),
+    };
   });
 
   // Aggregation state
@@ -289,11 +291,13 @@ const CommitteeDetailForm: React.FC<CommitteeDetailModalProps & { committee: Com
     if (pending) return;
     const updatedQuestions = scoringDetails.questions.map((q) => (q.id === qId ? { ...q, completed: !q.completed } : q));
     const allDone = updatedQuestions.every((q) => q.completed);
-    // When every question is scored the scoring stage is completed too (and reopened otherwise).
+    // The last question ticked completes «تم التصحيح» (once registration and the exam are done); unticking one
+    // reopens it while the aggregation hasn't started.
+    const ready = Boolean(stages.registration?.completed && stages.exam?.completed);
+    const done = Boolean(stages.scoring?.completed);
+    const flip = allDone ? ready && !done : done && !stages.aggregation?.completed;
     const nextStages =
-      allDone !== Boolean(stages.scoring?.completed) && canStage('scoring')
-        ? { ...stages, scoring: { ...(stages.scoring ?? {}), completed: allDone } }
-        : stages;
+      flip && canStage('scoring') ? { ...stages, scoring: { ...(stages.scoring ?? {}), completed: allDone } } : stages;
     saveScoring({ ...scoringDetails, questions: updatedQuestions }, nextStages);
   };
 
@@ -937,6 +941,36 @@ const CommitteeDetailForm: React.FC<CommitteeDetailModalProps & { committee: Com
                             مراجعة وتدقيق الدرجات (قبل كتابة الكشف)
                           </span>
                         )}
+                        {stageItem.key === 'scoring' && (
+                          <div className="mt-2">
+                            <span className="text-xs text-muted block mb-1.5">
+                              {scoringProgress.completed === scoringProgress.total
+                                ? 'الأسئلة كلها اتصححت ✓'
+                                : `علّم كل سؤال لما يخلص تصحيحه (${scoringProgress.completed} من ${scoringProgress.total})، و«تم التصحيح» يتفتح بعد آخر سؤال`}
+                            </span>
+                            <div className="flex flex-wrap gap-1.5">
+                              {scoringDetails.questions.map((q) => (
+                                <button
+                                  key={q.id}
+                                  type="button"
+                                  role="switch"
+                                  aria-checked={q.completed}
+                                  aria-label={q.label}
+                                  disabled={!canScore || pending}
+                                  onClick={() => handleToggleQuestion(q.id)}
+                                  className={`min-h-[44px] px-3 rounded-xl border text-xs font-bold flex items-center gap-1 transition-colors disabled:opacity-60 ${
+                                    q.completed
+                                      ? 'bg-emerald-600 border-emerald-600 text-white'
+                                      : 'bg-white border-line text-ink hover:bg-canvas'
+                                  }`}
+                                >
+                                  <span className="material-symbols-outlined text-sm">{q.completed ? 'check_circle' : 'radio_button_unchecked'}</span>
+                                  <span>{q.label}</span>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                         {stageItem.key === 'accreditation' && (
                           <span className="text-xs text-emerald-700 font-semibold block mt-0.5">
                             الاعتمادية الرسمية وتوقيع النتيجة بعد كتابة الكشف
@@ -959,7 +993,16 @@ const CommitteeDetailForm: React.FC<CommitteeDetailModalProps & { committee: Com
                         <input
                           type="checkbox"
                           checked={!!isCompleted}
-                          disabled={!canStage(stageItem.key) || pending}
+                          disabled={
+                            !canStage(stageItem.key) ||
+                            pending ||
+                            (stageItem.key === 'scoring' && !isCompleted && scoringProgress.completed < scoringProgress.total)
+                          }
+                          title={
+                            stageItem.key === 'scoring' && !isCompleted && scoringProgress.completed < scoringProgress.total
+                              ? 'علّم الأسئلة الخمسة الأول'
+                              : undefined
+                          }
                           aria-label={stageItem.label}
                           onChange={() => handleToggleStage(stageItem.key)}
                           className="sr-only peer"
