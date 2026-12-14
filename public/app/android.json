@@ -1,8 +1,8 @@
 {
-  "versionCode": 48,
-  "versionName": "1.1.48",
-  "apk": "app/Bukhari-1.1.48.apk",
-  "sha256": "6c807b05d2491b35add6621623422ccce58a7a8c3bd01f42946a5042e949305f",
+  "versionCode": 49,
+  "versionName": "1.1.49",
+  "apk": "app/Bukhari-1.1.49.apk",
+  "sha256": "297b12e16b81faec9789e5c0f17bb4b5c55e91d9c1c8bc62daea1eb6891a2d58",
   "size": 3562110,
-  "notes": "تقدر تشوف نسخة التطبيق لكل مستخدم وهل هي آخر إصدار"
+  "notes": "التصحيح بقى مقسوم على 5 أسئلة، و«تم التصحيح» بيتفتح بعد آخر سؤال"
 }
