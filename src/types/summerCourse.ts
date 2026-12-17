@@ -9,7 +9,8 @@ export interface SummerCourseRow {
   corrected: boolean; // 6) تم التصحيح
   reviewed: boolean; // 7) تم المراجعة
   announced: boolean; // 8) تم الإعلان
-  ceremony: boolean; // 9) تم الحفل
+  filling: boolean; // 9) تمت التعبئة (بعد الإعلان وقبل الحفل)
+  ceremony: boolean; // 10) تم الحفل
   struck_out?: boolean; // هل الصف مشطوب كامل
   uncertain?: boolean; // هل هناك قراءة غير مؤكدة وتحتاج تدقيق
   notes?: string; // ملاحظات اختيارية
@@ -28,6 +29,7 @@ export type CourseFilterStatus =
   | 'corrected'
   | 'reviewed'
   | 'announced'
+  | 'filling'
   | 'ceremony'
   | 'no_ceremony'
   | 'uncertain'
@@ -40,6 +42,7 @@ export interface SummerCourseStats {
   correctedCount: number;
   reviewedCount: number;
   announcedCount: number;
+  fillingCount: number;
   ceremonyCount: number;
   uncertainCount: number;
   struckCount: number;

@@ -48,6 +48,10 @@ export function isCommitteeAnnounced(c: Committee): boolean {
   );
 }
 
+export function isCommitteeFilling(c: Committee): boolean {
+  return Boolean(c.stages.filling?.completed || c.stages.ceremony?.completed);
+}
+
 export function isCommitteeCeremony(c: Committee): boolean {
   return Boolean(c.stages.ceremony?.completed);
 }
@@ -55,11 +59,12 @@ export function isCommitteeCeremony(c: Committee): boolean {
 /** «المكان» of a committee in the sheet: the sheikh's place as stored on the committee, else its branch. */
 export const committeePlace = (c: Committee): string => (c.sheikhCountry || c.branch || '').trim();
 
-export const ROW_STAGE: Record<'delivered' | 'corrected' | 'reviewed' | 'announced' | 'ceremony', StageKey> = {
+export const ROW_STAGE: Record<'delivered' | 'corrected' | 'reviewed' | 'announced' | 'filling' | 'ceremony', StageKey> = {
   delivered: 'exam',
   corrected: 'scoring',
   reviewed: 'review',
   announced: 'announcement',
+  filling: 'filling',
   ceremony: 'ceremony',
 };
 
@@ -70,6 +75,7 @@ export function committeeFlags(c: Committee) {
     corrected: isCommitteeCorrected(c),
     reviewed: isCommitteeReviewed(c),
     announced: isCommitteeAnnounced(c),
+    filling: isCommitteeFilling(c),
     ceremony: isCommitteeCeremony(c),
   };
 }

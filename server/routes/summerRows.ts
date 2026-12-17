@@ -19,6 +19,7 @@ const rowInput = z.object({
   corrected: z.boolean().default(false),
   reviewed: z.boolean().default(false),
   announced: z.boolean().default(false),
+  filling: z.boolean().default(false),
   ceremony: z.boolean().default(false),
   struck_out: z.boolean().default(false),
   uncertain: z.boolean().default(false),
@@ -53,6 +54,7 @@ function fromRow(r: any) {
     corrected: Boolean(r.corrected),
     reviewed: Boolean(r.reviewed),
     announced: Boolean(r.announced),
+    filling: Boolean(r.filling),
     ceremony: Boolean(r.ceremony),
     struck_out: Boolean(r.struck_out),
     uncertain: Boolean(r.uncertain),
@@ -89,18 +91,18 @@ async function upsertRow(db: Queryable, req: Request, row: RowInput) {
   }
   const { rows } = await db.query(
     `INSERT INTO summer_course_rows (id, number, sheikh_name, place, book, students_count, delivered, corrected,
-       reviewed, announced, ceremony, struck_out, uncertain, notes, committee_id, course_id, course_name, data, updated_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,'{}'::jsonb,NOW())
+       reviewed, announced, filling, ceremony, struck_out, uncertain, notes, committee_id, course_id, course_name, data, updated_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,'{}'::jsonb,NOW())
      ON CONFLICT (id) DO UPDATE SET
        number = EXCLUDED.number, sheikh_name = EXCLUDED.sheikh_name, place = EXCLUDED.place, book = EXCLUDED.book,
        students_count = EXCLUDED.students_count, delivered = EXCLUDED.delivered, corrected = EXCLUDED.corrected,
-       reviewed = EXCLUDED.reviewed, announced = EXCLUDED.announced, ceremony = EXCLUDED.ceremony,
+       reviewed = EXCLUDED.reviewed, announced = EXCLUDED.announced, filling = EXCLUDED.filling, ceremony = EXCLUDED.ceremony,
        struck_out = EXCLUDED.struck_out, uncertain = EXCLUDED.uncertain, notes = EXCLUDED.notes,
        committee_id = EXCLUDED.committee_id, course_id = EXCLUDED.course_id, course_name = EXCLUDED.course_name,
        data = '{}'::jsonb, updated_at = NOW()
      RETURNING *;`,
     [row.id, row.number, row.sheikh_name, row.place, row.book, row.students_count, row.delivered, row.corrected,
-      row.reviewed, row.announced, row.ceremony, row.struck_out, row.uncertain, row.notes, row.committeeId,
+      row.reviewed, row.announced, row.filling, row.ceremony, row.struck_out, row.uncertain, row.notes, row.committeeId,
       row.courseId, courseName]
   );
   const { rows: joined } = await db.query(`${ROW_SELECT} WHERE r.id = $1;`, [rows[0].id]);

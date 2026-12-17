@@ -76,10 +76,10 @@ describe('every state tells the truth', () => {
 });
 
 describe('sheet flags follow the stages (a later stage implies the earlier ones)', () => {
-  it('for every combination, flags are monotonic: ceremony ⇒ announced ⇒ reviewed ⇒ corrected ⇒ delivered', () => {
+  it('for every combination, flags are monotonic: ceremony ⇒ filling ⇒ announced ⇒ reviewed ⇒ corrected ⇒ delivered', () => {
     for (let mask = 0; mask < 1 << KEYS.length; mask++) {
       const f = committeeFlags({ stages: stagesFrom(mask) } as Committee);
-      const chain = [f.delivered, f.corrected, f.reviewed, f.announced, f.ceremony];
+      const chain = [f.delivered, f.corrected, f.reviewed, f.announced, f.filling, f.ceremony];
       chain.forEach((v, i) => { if (v) expect(chain.slice(0, i).every(Boolean), `mask ${mask}`).toBe(true); });
     }
   });
