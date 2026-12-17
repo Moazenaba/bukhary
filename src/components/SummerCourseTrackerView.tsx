@@ -19,6 +19,7 @@ import {
   Square,
   Check,
   PartyPopper,
+  ClipboardList,
   Megaphone,
   ClipboardCheck,
   PackageCheck,
@@ -58,7 +59,7 @@ import { PageHeader, primaryAction, quietAction } from './ui/PageHeader';
 
 const FILTER_LABEL: Record<CourseFilterStatus, string> = {
   all: '', not_delivered: 'في انتظار الامتحان', delivered: 'تم الامتحان', corrected: 'تم التصحيح', reviewed: 'تمت المراجعة',
-  announced: 'تم الإعلان', no_ceremony: 'لم يتم الحفل', ceremony: 'تم الحفل', uncertain: 'يحتاج تدقيق', struck_out: 'صفوف مشطوبة',
+  announced: 'تم الإعلان', filling: 'تمت التعبئة', no_ceremony: 'لم يتم الحفل', ceremony: 'تم الحفل', uncertain: 'يحتاج تدقيق', struck_out: 'صفوف مشطوبة',
 };
 
 
@@ -194,6 +195,7 @@ export const SummerCourseTrackerView: React.FC<SummerCourseTrackerViewProps> = (
         corrected: Boolean(r.corrected),
         reviewed: Boolean(r.reviewed),
         announced: Boolean(r.announced),
+        filling: Boolean(r.filling),
         ceremony: Boolean(r.ceremony),
         struck_out: false,
         // Read by a machine: flagged so a person checks every row before relying on it.
@@ -220,6 +222,7 @@ export const SummerCourseTrackerView: React.FC<SummerCourseTrackerViewProps> = (
     let corrected = 0;
     let reviewed = 0;
     let announced = 0;
+    let filling = 0;
     let ceremony = 0;
     let uncertain = 0;
     let struck = 0;
@@ -233,6 +236,7 @@ export const SummerCourseTrackerView: React.FC<SummerCourseTrackerViewProps> = (
       if (r.corrected) corrected++;
       if (r.reviewed) reviewed++;
       if (r.announced) announced++;
+      if (r.filling) filling++;
       if (r.ceremony) ceremony++;
     });
 
@@ -243,6 +247,7 @@ export const SummerCourseTrackerView: React.FC<SummerCourseTrackerViewProps> = (
       correctedCount: corrected,
       reviewedCount: reviewed,
       announcedCount: announced,
+      fillingCount: filling,
       ceremonyCount: ceremony,
       uncertainCount: uncertain,
       struckCount: struck,
@@ -290,6 +295,7 @@ export const SummerCourseTrackerView: React.FC<SummerCourseTrackerViewProps> = (
       if (statusFilter === 'corrected' && !r.corrected) return false;
       if (statusFilter === 'reviewed' && !r.reviewed) return false;
       if (statusFilter === 'announced' && !r.announced) return false;
+      if (statusFilter === 'filling' && !r.filling) return false;
       if (statusFilter === 'ceremony' && !r.ceremony) return false;
       if (statusFilter === 'uncertain' && !r.uncertain) return false;
       if (statusFilter === 'struck_out' && !r.struck_out) return false;
@@ -404,7 +410,7 @@ export const SummerCourseTrackerView: React.FC<SummerCourseTrackerViewProps> = (
     await saveRowToDb({ ...row, [field]: value });
   };
 
-  const toggleRowCheckbox = async (id: string, field: 'delivered' | 'corrected' | 'reviewed' | 'announced' | 'ceremony') => {
+  const toggleRowCheckbox = async (id: string, field: 'delivered' | 'corrected' | 'reviewed' | 'announced' | 'filling' | 'ceremony') => {
     const row = rows.find((r) => r.id === id);
     if (!row) return;
     const newChecked = !row[field];
@@ -616,7 +622,7 @@ export const SummerCourseTrackerView: React.FC<SummerCourseTrackerViewProps> = (
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2 sm:gap-3 [&>div]:max-sm:p-3 [&_.h-1\.5]:max-sm:hidden [&_svg]:max-sm:hidden [&>div>div:first-child]:max-sm:mb-0.5 [&>div>div:last-child:not(:first-child)]:max-sm:hidden">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 gap-2 sm:gap-3 [&>div]:max-sm:p-3 [&_.h-1\.5]:max-sm:hidden [&_svg]:max-sm:hidden [&>div>div:first-child]:max-sm:mb-0.5 [&>div>div:last-child:not(:first-child)]:max-sm:hidden">
         {/* Total Committees */}
         <div className="bg-white rounded-xl p-4 border border-slate-200/80 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between text-slate-500 mb-2">
@@ -749,6 +755,29 @@ export const SummerCourseTrackerView: React.FC<SummerCourseTrackerViewProps> = (
           </div>
         </div>
 
+        {/* Filling */}
+        <div className="bg-white rounded-xl p-4 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+          <div className="flex items-center justify-between text-slate-500 mb-2">
+            <span className="text-xs font-bold">تمت التعبئة</span>
+            <ClipboardList className="w-4 h-4 text-sky-600" />
+          </div>
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-2xl font-extrabold text-sky-700 font-mono">
+              {stats.fillingCount}
+            </span>
+            <span className="text-xs text-slate-500">
+              ({stats.totalRows ? Math.round((stats.fillingCount / stats.totalRows) * 100) : 0}%)
+            </span>
+          </div>
+          <div className="w-full bg-slate-100 rounded-full h-1.5 mt-2 overflow-hidden">
+            <div
+              className="bg-sky-500 h-full rounded-full transition-all"
+              style={{
+                width: `${stats.totalRows ? (stats.fillingCount / stats.totalRows) * 100 : 0}%`,
+              }}
+            />
+          </div>
+        </div>
         {/* Ceremony */}
         <div className="bg-white rounded-xl p-4 border border-slate-200/80 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between text-slate-500 mb-2">
@@ -939,6 +968,18 @@ export const SummerCourseTrackerView: React.FC<SummerCourseTrackerViewProps> = (
 
           <button
             type="button"
+            onClick={() => setStatusFilter('filling')}
+            className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
+              statusFilter === 'filling'
+                ? 'bg-sky-700 text-white'
+                : 'bg-sky-50 text-sky-800 hover:bg-sky-100 border border-sky-200'
+            }`}
+          >
+            تمت التعبئة ({stats.fillingCount})
+          </button>
+
+          <button
+            type="button"
             onClick={() => setStatusFilter('no_ceremony')}
             className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
               statusFilter === 'no_ceremony'
@@ -1113,6 +1154,9 @@ export const SummerCourseTrackerView: React.FC<SummerCourseTrackerViewProps> = (
                   </th>
                   <th className="py-3 px-2 w-20 text-center text-teal-900 bg-teal-50/50">
                     تم الإعلان
+                  </th>
+                  <th className="py-3 px-2 w-20 text-center text-sky-900 bg-sky-50/50">
+                    تمت التعبئة
                   </th>
                   <th className="py-3 px-2 w-20 text-center text-amber-900 bg-amber-50/50">
                     تم الحفل
@@ -1306,6 +1350,22 @@ export const SummerCourseTrackerView: React.FC<SummerCourseTrackerViewProps> = (
                               : 'bg-white border-2 border-slate-300 text-transparent hover:border-teal-400'
                           }`}
                           title={row.announced ? 'تم الإعلان (✓)' : 'لم يتم الإعلان'}
+                        >
+                          <Check className="w-4 h-4 stroke-[3]" />
+                        </button>
+                      </td>
+
+                      {/* 8b) Filling (Checkbox) */}
+                      <td className="py-2.5 px-2 text-center bg-sky-50/20">
+                        <button
+                          type="button"
+                          onClick={() => toggleRowCheckbox(row.id, 'filling')}
+                          className={`inline-flex items-center justify-center w-7 h-7 rounded-lg transition-all ${
+                            row.filling
+                              ? 'bg-sky-600 text-white shadow-xs scale-105'
+                              : 'bg-white border-2 border-slate-300 text-transparent hover:border-sky-400'
+                          }`}
+                          title={row.filling ? 'تمت التعبئة (✓)' : 'لم تتم التعبئة'}
                         >
                           <Check className="w-4 h-4 stroke-[3]" />
                         </button>

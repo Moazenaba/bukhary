@@ -180,6 +180,7 @@ const OCR_ROW = {
     corrected: { type: Type.BOOLEAN },
     reviewed: { type: Type.BOOLEAN },
     announced: { type: Type.BOOLEAN },
+    filling: { type: Type.BOOLEAN },
     ceremony: { type: Type.BOOLEAN },
     notes: { type: Type.STRING },
   },
@@ -203,7 +204,7 @@ export function ocrRouter(config: AppConfig) {
       model: config.geminiModel,
       contents: [
         { inlineData: { data, mimeType } },
-        'استخرج من صورة الكشف (مكتوب بخط اليد أو مطبوع) صفوف اللجان: رقم اللجنة، اسم الشيخ، المكان، الكتاب، عدد الطلاب، وحالة مراحل الإنجاز (delivered, corrected, reviewed, announced, ceremony) وأي ملاحظات. لا تخترع قيماً غير موجودة في الصورة.',
+        'استخرج من صورة الكشف (مكتوب بخط اليد أو مطبوع) صفوف اللجان: رقم اللجنة، اسم الشيخ، المكان، الكتاب، عدد الطلاب، وحالة مراحل الإنجاز (delivered, corrected, reviewed, announced, filling, ceremony) وأي ملاحظات. لا تخترع قيماً غير موجودة في الصورة.',
       ],
       config: {
         responseMimeType: 'application/json',

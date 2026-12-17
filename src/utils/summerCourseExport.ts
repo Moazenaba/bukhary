@@ -14,6 +14,7 @@ export function exportCourseRowsToExcel(rows: SummerCourseRow[], filename = `م�
     'تم التصحيح': r.corrected ? 'نعم ✓' : 'لا ✗',
     'تم المراجعة': r.reviewed ? 'نعم ✓' : 'لا ✗',
     'تم الإعلان': r.announced ? 'نعم ✓' : 'لا ✗',
+    'تمت التعبئة': r.filling ? 'نعم ✓' : 'لا ✗',
     'تم الحفل': r.ceremony ? 'نعم ✓' : 'لا ✗',
     'مشطوب': r.struck_out ? 'نعم (ملغي)' : '-',
     'يحتاج تدقيق': r.uncertain ? 'نعم (غير مؤكد)' : '-',
@@ -34,6 +35,7 @@ export function exportCourseRowsToExcel(rows: SummerCourseRow[], filename = `م�
     { wch: 13 }, // التصحيح
     { wch: 13 }, // المراجعة
     { wch: 13 }, // الإعلان
+    { wch: 13 }, // التعبئة
     { wch: 13 }, // الحفل
     { wch: 12 }, // مشطوب
     { wch: 14 }, // يحتاج تدقيق
@@ -59,6 +61,7 @@ export function exportCourseRowsToCSV(rows: SummerCourseRow[], filename = `مت�
     'تم التصحيح',
     'تم المراجعة',
     'تم الإعلان',
+    'تمت التعبئة',
     'تم الحفل',
     'مشطوب',
     'يحتاج تدقيق',
@@ -80,6 +83,7 @@ export function exportCourseRowsToCSV(rows: SummerCourseRow[], filename = `مت�
         r.corrected ? 'نعم ✓' : 'لا',
         r.reviewed ? 'نعم ✓' : 'لا',
         r.announced ? 'نعم ✓' : 'لا',
+        r.filling ? 'نعم ✓' : 'لا',
         r.ceremony ? 'نعم ✓' : 'لا',
         r.struck_out ? 'نعم' : 'لا',
         r.uncertain ? 'نعم' : 'لا',
@@ -146,6 +150,7 @@ export async function parseCourseRowsFromFile(file: File): Promise<Omit<SummerCo
     const correctedStr = getVal(['تم التصحيح', 'التصحيح', 'مصحح', 'corrected']);
     const reviewedStr = getVal(['تم المراجعة', 'المراجعة', 'مراجعة', 'reviewed']);
     const announcedStr = getVal(['تم الإعلان', 'الإعلان', 'إعلان', 'announced']);
+    const fillingStr = getVal(['تمت التعبئة', 'تم التعبئة', 'التعبئة', 'تعبئة', 'filling']);
     const ceremonyStr = getVal(['تم الحفل', 'الحفل', 'حفل', 'ceremony']);
     const struckStr = getVal(['مشطوب', 'ملغي', 'struck_out', 'struck']);
     const uncertainStr = getVal(['يحتاج تدقيق', 'غير مؤكد', 'uncertain']);
@@ -161,6 +166,7 @@ export async function parseCourseRowsFromFile(file: File): Promise<Omit<SummerCo
       corrected: isTrue(correctedStr),
       reviewed: isTrue(reviewedStr),
       announced: isTrue(announcedStr),
+      filling: isTrue(fillingStr),
       ceremony: isTrue(ceremonyStr),
       struck_out: isTrue(struckStr),
       uncertain: isTrue(uncertainStr),

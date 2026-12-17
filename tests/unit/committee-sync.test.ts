@@ -9,7 +9,7 @@ const committee = (over: Partial<Committee> = {}): Committee => ({
 });
 const row = (over: Partial<SummerCourseRow> = {}): SummerCourseRow => ({
   id: 'r1', number: 9, sheikh_name: 'اسم قديم', place: 'مكان قديم', book: 'كتاب قديم', students_count: 3,
-  delivered: false, corrected: false, reviewed: false, announced: false, ceremony: false, ...over,
+  delivered: false, corrected: false, reviewed: false, announced: false, filling: false, ceremony: false, ...over,
 });
 
 describe('course sheet = saved rows + committees', () => {
